@@ -940,6 +940,95 @@ function setLoading(on) {
   }
 }
 
+/* ---------- Macros asignados (envío al aplicar teclas, §7.4) ---------- */
+
+function macroStorageKeyFor(dev) {
+  let sn = dev && dev.infoData ? dev.infoData.drvSN : null;
+  if (sn == null && dev && typeof dev.info === "function") {
+    try {
+      sn = dev.info().drvSN;
+    } catch {
+      sn = null;
+    }
+  }
+  if (!Number.isFinite(sn)) sn = 0x0101;
+  return `keyboard_macro_${(sn & 0xffff).toString(16).padStart(4, "0")}_v3`;
+}
+
+function encodeMacroPayload(idx, macro) {
+  if (!macro || typeof macro !== "object") return null;
+  const isWeb = String(macro.type) === "2";
+  if (isWeb) {
+    const url = String(macro.webUrl || "");
+    if (!url || url.length > 38) return null;
+    const codes = [];
+    for (const ch of url) {
+      let code = -1;
+      if (ch >= "a" && ch <= "z") code = ch.charCodeAt(0) - 97 + 4;
+      else if (ch >= "A" && ch <= "Z") code = ch.charCodeAt(0) - 65 + 4;
+      else if (ch >= "1" && ch <= "9") code = 30 + (ch.charCodeAt(0) - 49);
+      else if (ch === "0") code = 39;
+      else if (ch === ".") code = 55;
+      else if (ch === "/") code = 56;
+      else if (ch === ":") code = 51;
+      else if (ch === "-" || ch === "_" || ch === "?") code = 45;
+      else if (ch === "=") code = 46;
+      else if (ch === "&") code = 54;
+      else if (ch === "@") code = 47;
+      if (code < 0) return null;
+      codes.push(code & 0xff);
+      if (codes.length >= 38) break;
+    }
+    return [idx & 0xff, codes.length & 0xff, 0, ...codes];
+  }
+  const list = Array.isArray(macro.list) ? macro.list.slice(0, 38) : [];
+  const delay = Math.max(0, Math.min(2540, Math.round(Number(macro.delayTime) || 0)));
+  let i = delay / 10;
+  if (delay < 1) i = 1;
+  else if (delay > 255) i = 255;
+  const flags = (1 | Math.trunc(i)) & 0xff;
+  const codes = list.map((a) => {
+    let r = Number(a.code) || 0;
+    if (Number(a.type) === 1) {
+      if (r === 0) r = 112;
+      else if (r === 2) r = 113;
+      else if (r === 1) r = 114;
+      else if (r === 3) r = 115;
+      else if (r === 4) r = 116;
+    }
+    if (Number(a.action) === 1) r |= 0x80;
+    return r & 0xff;
+  });
+  return [idx & 0xff, codes.length & 0xff, flags, ...codes];
+}
+
+async function sendAssignedMacros(proto, dev) {
+  let slots;
+  try {
+    const raw = localStorage.getItem(macroStorageKeyFor(dev));
+    if (!raw) return 0;
+    slots = JSON.parse(raw);
+  } catch {
+    return 0;
+  }
+  if (!Array.isArray(slots)) return 0;
+  const wanted = new Set();
+  for (const layer of state.layers) {
+    for (const k of layer) {
+      if (k.type === 2 && k.code1 === 208 && k.code2 >= 16 && k.code2 <= 27) wanted.add(k.code2 - 16);
+    }
+  }
+  let sent = 0;
+  for (const idx of wanted) {
+    const payload = encodeMacroPayload(idx, slots[idx]);
+    if (!payload) continue;
+    await proto.setMacro(payload);
+    sent++;
+    await wait(150);
+  }
+  return sent;
+}
+
 async function applyAll({ afterResetKey = false } = {}) {
   const dev = state.dev;
   if (!dev) {
@@ -991,6 +1080,14 @@ async function applyAll({ afterResetKey = false } = {}) {
     await proto.setCustomKeys(8, table8);
     await proto.setCustomKeys(9, table9);
 
+    // 3b) Enviar el contenido de las macros referenciadas por teclas tipo macro (PROTOCOLO §7.4).
+    let macrosSent = 0;
+    try {
+      macrosSent = await sendAssignedMacros(proto, dev);
+    } catch {
+      /* el envío de macros no bloquea la matriz */
+    }
+
     // 4) Re-leer para confirmar.
     const verify = [];
     for (let r = 0; r < 8; r++) {
@@ -1039,7 +1136,11 @@ async function applyAll({ afterResetKey = false } = {}) {
     }
     state.appliedSig = JSON.stringify(state.layers);
     saveLocal();
-    toast(afterResetKey ? "Tecla restablecida y aplicada al teclado" : "Teclas aplicadas al teclado", "ok");
+    toast(
+      (afterResetKey ? "Tecla restablecida y aplicada al teclado" : "Teclas aplicadas al teclado") +
+        (macrosSent ? ` · ${macrosSent} macro(s) enviada(s)` : ""),
+      "ok"
+    );
     return true;
   } catch (err) {
     const msg = err?.message || "No se pudieron aplicar los cambios";
@@ -1251,6 +1352,7 @@ function bindDevice(dev) {
         const proto = dev.proto;
         if (!proto) throw new Error("Este dispositivo no expone el protocolo de teclas.");
         let rowsOk = true;
+        const rowsRead = [];
         for (let r = 0; r < 8; r++) {
           const row = await proto.getRow(r);
           if (seq !== bindSeq) return;
@@ -1258,8 +1360,38 @@ function bindDevice(dev) {
             rowsOk = false;
             break;
           }
+          rowsRead.push(Array.from({ length: 20 }, (_, i) => (row[i] ?? 0) & 0xff));
         }
         if (seq !== bindSeq) return;
+        // Igual que el HUB oficial (PROTOCOLO §5.4): si la asociación física de índices
+        // difiere del layout, corregir el índice de cada tecla buscando su código original en la matriz.
+        if (rowsOk && rowsRead.length === 8) {
+          const kb = kbMaxRowFor(dev);
+          let fixed = 0;
+          state.layers.forEach((layer) => {
+            layer.forEach((k, pos) => {
+              const original = LAYOUT[pos] && LAYOUT[pos].code;
+              if (original == null) return;
+              let found = -1;
+              for (let r = 0; r < 8 && found < 0; r++) {
+                for (let c = 0; c < kb; c++) {
+                  if (rowsRead[r][c] === (original & 0xff)) {
+                    found = r * kb + c;
+                    break;
+                  }
+                }
+              }
+              if (found >= 0 && found !== k.index) {
+                k.index = found;
+                fixed++;
+              }
+            });
+          });
+          if (fixed > 0) {
+            state.appliedSig = JSON.stringify(state.layers);
+            setNotice("info", "Se ajustó la posición de " + fixed + " tecla(s) según la matriz real del teclado.");
+          }
+        }
         try {
           await proto.getCustomKeys(8);
         } catch {

@@ -143,7 +143,8 @@ function normalizeMacro(m, i) {
   const def = defaultMacro(i);
   if (!m || typeof m !== "object") return def;
   const type = String(m.type) === "2" ? "2" : "1";
-  const delayType = String(m.delayType) === "0" ? "0" : "2";
+  const dtRaw = String(m.delayType);
+  const delayType = dtRaw === "0" ? "0" : dtRaw === "1" ? "1" : "2";
   let delayTime = Number(m.delayTime);
   if (!Number.isFinite(delayTime)) delayTime = DEFAULT_DELAY;
   delayTime = Math.max(MIN_DELAY, Math.min(MAX_DELAY, Math.round(delayTime)));
@@ -431,6 +432,7 @@ function render() {
 
   const delayType = h("select", { id: "mc-delay-type", "aria-label": "Tipo de retardo" },
     h("option", { value: "0", text: "Sin retardo" }),
+    h("option", { value: "1", text: "Automático" }),
     h("option", { value: "2", text: "Uniforme" })
   );
   delayType.addEventListener("change", onDelayTypeChange);
@@ -587,7 +589,7 @@ function syncEditor() {
     if (r.urlInput.value !== (macro.webUrl || "")) r.urlInput.value = macro.webUrl || "";
     updateUrlUI();
   } else {
-    r.delayType.value = macro.delayType === "0" ? "0" : "2";
+    r.delayType.value = macro.delayType === "0" ? "0" : macro.delayType === "1" ? "1" : "2";
     r.delayTime.value = String(macro.delayTime ?? DEFAULT_DELAY);
     r.delayTime.disabled = macro.delayType === "0";
     r.actionsList.classList.remove("mc-actions-preview");
@@ -826,7 +828,7 @@ function onUrlInput(e) {
 function onDelayTypeChange(e) {
   const macro = current();
   if (!macro || isWeb(macro)) return;
-  macro.delayType = e.target.value === "0" ? "0" : "2";
+  macro.delayType = ["0", "1", "2"].includes(e.target.value) ? e.target.value : "2";
   if (macro.delayType === "0") {
     macro.delayTime = 0;
     state.refs.delayTime.value = "0";

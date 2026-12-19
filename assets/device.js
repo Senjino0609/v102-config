@@ -89,12 +89,12 @@ function lightingFromConfig(cfg, mode) {
     light.effect = "solid";
     const c = COLORS[set - 16] || COLORS[4];
     light.color = c.hex;
-    light.brightness = clamp(cfg.spdBrt[0] & 0x0f || 3, 1, 5) * 20;
+    light.brightness = clamp((cfg.spdBrt[0] & 0x0f) || 1, 1, 5) * 20;
   } else if (set >= 0 && set <= 7) {
     light.effect = MODE_TO_EFFECT[set] || "wave";
     const b = cfg.spdBrt[set + 1] || 0;
     light.speed = clamp((b >> 4) & 0x0f, 0, 4) + 1;
-    light.brightness = clamp((b & 0x0f) || 3, 1, 5) * 20;
+    light.brightness = clamp((b & 0x0f) || 1, 1, 5) * 20;
     if (light.effect === "breath" && light.breathColor > 0) {
       light.color = (FX_COLORS[light.breathColor] || {}).hex || light.color;
     } else if (light.effect === "wave" && light.waveColor > 0) {
@@ -201,7 +201,7 @@ export async function createWebHidDevice() {
 
   const variant = VARIANTS[infoData.drvSN] || null;
 
-  return {
+  const api = {
     demo: false,
     raw: device,
     proto: v102,
@@ -223,10 +223,13 @@ export async function createWebHidDevice() {
     async refreshInfo() {
       try {
         infoData = await v102.getDeviceInfo();
+        api.infoData = infoData;
+        api.variantInfo = VARIANTS[infoData.drvSN] || null;
+        api.variant = api.variantInfo ? api.variantInfo.key : null;
       } catch {
         /* mantener datos previos */
       }
-      return this.info();
+      return api.info();
     },
     async readLighting() {
       const cfg = await v102.getKeyboardConfig();
@@ -247,4 +250,5 @@ export async function createWebHidDevice() {
       await v102.disconnect();
     },
   };
+  return api;
 }

@@ -41,7 +41,7 @@
 
   --text: #f2f5ff;
   --text-2: rgba(242, 245, 255, 0.68);
-  --text-3: rgba(242, 245, 255, 0.42);
+  --text-3: rgba(242, 245, 255, 0.6);
 
   /* Acento = color de la luz del teclado (lo cambia app.js) */
   --accent: #22d3ee;

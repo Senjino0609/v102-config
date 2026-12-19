@@ -426,6 +426,14 @@ async function startDemo() {
     renderDeviceCard();
     return;
   }
+  if (app.device && !app.device.demo) {
+    try {
+      await app.device.close?.();
+    } catch {
+      /* ignorar */
+    }
+    app.device = null;
+  }
   app.demo = true;
   const dev = createDemoDevice({ ...app.light });
   app.device = dev;
@@ -578,6 +586,23 @@ function init() {
       btn.disabled = false;
     }
   });
+
+  // Desconexión del cable USB: limpiar el estado y avisar
+  if ("hid" in navigator && !window.__v102HidHooked) {
+    window.__v102HidHooked = true;
+    try {
+      navigator.hid.addEventListener("disconnect", (e) => {
+        if (app.device && app.device.raw === e.device) {
+          app.device = null;
+          app.demo = false;
+          renderDeviceCard();
+          toast("Teclado desconectado", "info");
+        }
+      });
+    } catch {
+      /* ignorar */
+    }
+  }
 
   // sliders: relleno inicial
   updateSliderFill($("#brightness"));

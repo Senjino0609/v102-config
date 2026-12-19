@@ -163,15 +163,20 @@ export function createV102(device) {
     chain = chain.then(
       () =>
         new Promise((resolve) => {
-          const w = waitReport(timeout);
-          device
-            .sendReport(reportId, frame)
-            .then(() => w)
-            .catch((err) => {
-              console.warn("sendReport", err);
-              resolve(null);
-            })
-            .then((resp) => resolve(resp));
+          let settled = false;
+          const done = (v) => {
+            if (settled) return;
+            settled = true;
+            resolve(v);
+          };
+          const w = waitReport(timeout).then(done);
+          device.sendReport(reportId, frame).catch((err) => {
+            console.warn("sendReport", err);
+            waiter = null; // cancelar la espera para no consumir un reporte posterior
+            done(null);
+          });
+          // si la espera resuelve primero, done ya resolvió
+          w.catch(() => {});
         })
     );
     return chain;
