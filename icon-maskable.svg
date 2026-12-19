@@ -21,7 +21,7 @@
   <circle cx="96" cy="70" r="250" fill="url(#g1)"/>
   <circle cx="446" cy="96" r="230" fill="url(#g2)"/>
   <circle cx="280" cy="512" r="215" fill="url(#g3)"/>
-  <g transform="translate(151 190) scale(8.75)">
+  <g transform="translate(151 151) scale(8.75)">
     <rect x="2" y="4" width="20" height="16" rx="2.4" fill="rgba(6,10,16,0.55)" stroke="#f2f5ff" stroke-width="1.55" stroke-linejoin="round"/>
     <g stroke="#f2f5ff" stroke-width="1.7" stroke-linecap="round" fill="none">
       <path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/>

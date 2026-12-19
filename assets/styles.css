@@ -228,9 +228,10 @@ a {
 }
 .brand-name {
   font-weight: 800;
-  font-size: 17px;
+  font-size: 15px;
   letter-spacing: -0.02em;
-  line-height: 1.1;
+  line-height: 1.15;
+  text-wrap: balance;
 }
 .brand-sub {
   font-family: var(--mono);
