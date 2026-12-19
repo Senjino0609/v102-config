@@ -933,7 +933,7 @@ a {
   0%, 100% { filter: brightness(0.7); }
   50% { filter: brightness(1.32); }
 }
-.kb-board[data-glow="on"][data-effect="marquee"] .kb-key {
+.kb-board[data-glow="on"][data-effect="run"] .kb-key {
   animation: fxMarquee var(--fx-dur) linear infinite;
   animation-delay: calc(var(--i, 0) * var(--fx-dur) / -12);
 }

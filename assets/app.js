@@ -169,8 +169,8 @@ const MODULES = {}; // los módulos de pestaña se registran aquí (onShow)
 /* ---------- Render de Iluminación ---------- */
 
 const EFFECT_ICON = {
-  wave: "i-waves", breath: "i-wind", rainbow: "i-droplets", marquee: "i-skip-forward",
-  ripple: "i-radio", solid: "i-sun", tide: "i-orbit", static: "i-circle-dot", off: "i-power-off",
+  wave: "i-waves", breath: "i-wind", rainbow: "i-droplets", run: "i-skip-forward",
+  ripple: "i-radio", solid: "i-sun", tide: "i-orbit", tricolor: "i-palette", collision: "i-zap", off: "i-power-off",
 };
 
 /* ---------- Vista previa del teclado (98 teclas) ---------- */
@@ -302,7 +302,23 @@ function renderSwatches() {
   }
 }
 
+function nearestProtocolColor(hex) {
+  const rgb = hexToRgb(hex);
+  let best = COLORS[0], bestD = Infinity;
+  for (const c of COLORS) {
+    const cr = hexToRgb(c.hex);
+    const d = (cr[0] - rgb[0]) ** 2 + (cr[1] - rgb[1]) ** 2 + (cr[2] - rgb[2]) ** 2;
+    if (d < bestD) { best = c; bestD = d; }
+  }
+  return best;
+}
+
 function setLightColor(hex, name) {
+  // El teclado solo tiene colores fijos: si el efecto es Color fijo, ajustamos al más cercano.
+  if (app.light.effect === "solid") {
+    const near = nearestProtocolColor(hex);
+    if (near.hex.toLowerCase() !== hex.toLowerCase()) { hex = near.hex; name = near.name; }
+  }
   app.light.color = hex;
   $("#color-custom").value = hex;
   renderSwatches();
@@ -430,6 +446,7 @@ async function onDeviceReady(dev) {
     $("#logo-light").value = app.light.logo || "sync";
     updateSliderFill($("#brightness"));
     updateSliderFill($("#speed"));
+    renderEffects();
     syncLightingPreview();
     const logoCard = $("#logo-card");
     if (logoCard && dev.variantInfo) logoCard.hidden = !dev.variantInfo.hasLogo;
@@ -451,6 +468,24 @@ function init() {
   if (q.get("speed")) app.light.speed = Math.max(1, Math.min(5, Number(q.get("speed"))));
 
   $$(".nav button[data-tab]").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+  // Perfiles de teclado (0..4) guardados en el navegador; los módulos escuchan "v102:profile"
+  const profileSel = $("#profile-select");
+  if (profileSel) {
+    const savedProfile = Math.max(0, Math.min(4, Number(localStorage.getItem("v102config_profile") || 0) || 0));
+    app.profile = savedProfile;
+    profileSel.value = String(savedProfile);
+    profileSel.addEventListener("change", () => {
+      app.profile = Math.max(0, Math.min(4, Number(profileSel.value) || 0));
+      try {
+        localStorage.setItem("v102config_profile", String(app.profile));
+      } catch {
+        /* ignorar */
+      }
+      window.dispatchEvent(new CustomEvent("v102:profile", { detail: { index: app.profile } }));
+      toast(`Perfil ${app.profile + 1} seleccionado`);
+    });
+  }
   $("#btn-connect").addEventListener("click", connectDevice);
   $("#btn-demo").addEventListener("click", startDemo);
 
@@ -511,7 +546,7 @@ function init() {
     btn.disabled = true;
     try {
       await app.device.writeLighting({ ...app.light });
-      toast("Iluminación aplicada al teclado");
+      toast(app.device.demo ? "Iluminación aplicada (demo: no se escribió al teclado)" : "Iluminación aplicada al teclado");
     } catch (err) {
       toast(err?.message || "No se pudo aplicar la iluminación", "error");
     } finally {
@@ -520,13 +555,9 @@ function init() {
   });
 
   $("#btn-reset-lights").addEventListener("click", async () => {
-    if (!app.device) return toast("Conecta el teclado para restablecer", "info");
-    const ok = await confirmDialog({
-      title: "¿Volver a la iluminación de fábrica?",
-      text: "Se reemplazarán el efecto, el color, el brillo y la luz del logo actuales por los valores de fábrica.",
-      confirmText: "Restablecer",
-    });
-    if (!ok) return;
+    if (!app.device) return toast("Conecta el teclado para recargar la iluminación", "info");
+    const btn = $("#btn-reset-lights");
+    btn.disabled = true;
     try {
       const cfg = await app.device.resetLighting();
       Object.assign(app.light, cfg);
@@ -537,12 +568,14 @@ function init() {
       $("#logo-light").value = app.light.logo || "sync";
       updateSliderFill($("#brightness"));
       updateSliderFill($("#speed"));
-      setLightColor(app.light.color, COLORS.find((c) => c.hex.toLowerCase() === app.light.color.toLowerCase())?.name);
       renderEffects();
+      setLightColor(app.light.color, COLORS.find((c) => c.hex.toLowerCase() === app.light.color.toLowerCase())?.name);
       syncLightingPreview();
-      toast("Iluminación restablecida");
+      toast(app.device.demo ? "Iluminación releída (demo)" : "Iluminación releída del teclado");
     } catch (err) {
-      toast(err?.message || "No se pudo restablecer", "error");
+      toast(err?.message || "No se pudo leer la iluminación del teclado", "error");
+    } finally {
+      btn.disabled = false;
     }
   });
 

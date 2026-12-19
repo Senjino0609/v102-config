@@ -344,7 +344,16 @@ function storageKey(dev) {
     }
   }
   if (!Number.isFinite(sn)) sn = 0x0101;
-  return `v102config_keys_${(sn & 0xffff).toString(16).toUpperCase().padStart(4, "0")}`;
+  return `v102config_keys_${(sn & 0xffff).toString(16).toUpperCase().padStart(4, "0")}_p${profileIndex()}`;
+}
+
+function profileIndex() {
+  try {
+    const p = Number(localStorage.getItem("v102config_profile") || 0);
+    return Number.isFinite(p) ? Math.max(0, Math.min(4, p)) : 0;
+  } catch {
+    return 0;
+  }
 }
 
 function validateLayers(raw) {
@@ -1382,6 +1391,34 @@ function initPanel() {
 window.addEventListener("keydown", onKeyDown);
 window.addEventListener("keyup", onKeyUp);
 window.addEventListener("blur", onWindowBlur);
+
+// Cambio de perfil (selector de la barra lateral): carga las teclas del perfil y las aplica.
+window.addEventListener("v102:profile", async () => {
+  const dev = state.dev;
+  if (!dev || state.loading) return;
+  try {
+    if (state.testing) stopTest();
+    const saved = dev.demo ? null : loadLocal(dev);
+    state.layers = saved || makeDefaultLayers();
+    state.appliedSig = JSON.stringify(state.layers);
+    state.selected = 0;
+    state.layer = 0;
+    state.cat = "basic";
+    state.query = "";
+    if (els && els.search) els.search.value = "";
+    rebuildPicker();
+    renderAll();
+    if (dev.demo) {
+      state.appliedSig = JSON.stringify(state.layers);
+      toast(`Perfil ${profileIndex() + 1} cargado (demo)`);
+      return;
+    }
+    await applyAll();
+  } catch (err) {
+    console.warn("perfil", err);
+    toast("No se pudo cambiar el perfil", "error");
+  }
+});
 
 MODULES.teclas = {
   onReady(dev) {

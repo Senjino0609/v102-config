@@ -217,8 +217,9 @@ export function createV102(device) {
     req[2] = 0x87;
     req[3] = row & 0xff;
     const resp = await send(req, 800);
-    if (!resp || resp.length < 24) return null;
-    return [...resp.slice(4, 24)];
+    if (!resp || resp.length < 25) return null;
+    // La app oficial hace .slice(4).slice(1, 21): el byte 4 es marca/eco y los datos son los bytes 5..24
+    return [...resp.slice(5, 25)];
   }
 
   async function setRow(row, kbMaxRow, data20) {
@@ -240,8 +241,8 @@ export function createV102(device) {
     req[2] = 0x87;
     req[3] = report === 9 ? 9 : 8;
     const resp = await send(req, 800);
-    if (!resp || resp.length < 44) return null;
-    return [...resp.slice(4, 44)];
+    if (!resp || resp.length < 45) return null;
+    return [...resp.slice(5, 45)];
   }
 
   async function setCustomKeys(report, data40) {
