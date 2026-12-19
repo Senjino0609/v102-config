@@ -621,6 +621,13 @@ window.V102 = { app, toast, confirmDialog, MODULES, switchTab };
 
 init();
 
+// PWA: service worker (red primero, caché de respaldo) para poder instalarla como app
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+
 // Módulos de pestaña (se registran en MODULES)
 Promise.all([import("./teclas.js"), import("./macros.js"), import("./config.js"), import("./info.js"), import("./diagnostico.js")])
   .catch((err) => console.warn("módulos", err))
