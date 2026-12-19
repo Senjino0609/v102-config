@@ -1,0 +1,396 @@
+/* ============================================================
+   V102 Config — config.css
+   Estilos de las pestañas Configuración (cf-) e Información (in-).
+   Reutiliza tokens, tarjetas y controles de styles.css.
+   ============================================================ */
+
+/* ---------- Vistas y estados compartidos ---------- */
+.cf-view,
+.in-view {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.cf-view[hidden],
+.in-view[hidden],
+.cf-setting[hidden],
+.in-danger-msg[hidden],
+.in-demo-note[hidden] {
+  display: none;
+}
+.cf-head {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+/* ---------- Configuración (cf-) ---------- */
+.cf-setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 24px;
+  padding: 14px 0;
+}
+.cf-setting + .cf-setting {
+  border-top: 1px solid var(--stroke);
+}
+.cf-head + .cf-setting {
+  padding-top: 0;
+}
+.cf-setting:last-child {
+  padding-bottom: 0;
+}
+.cf-setting-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.cf-setting .control-label,
+.cf-title {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.cf-setting .control-label svg,
+.cf-title svg {
+  flex: none;
+}
+.cf-desc {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.cf-setting select {
+  min-width: 210px;
+  max-width: 100%;
+}
+.cf-setting select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.cf-setting.is-disabled .cf-title {
+  color: var(--text-3);
+}
+.cf-switch {
+  justify-self: end;
+}
+.cf-switch b {
+  color: var(--text-2);
+}
+
+.cf-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  flex-wrap: wrap;
+}
+.cf-actions-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.cf-conn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cf-conn-hint {
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.cf-actions-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  max-width: 68ch;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.cf-actions-note svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  color: var(--accent);
+}
+.cf-actions .btn {
+  flex: none;
+}
+
+.cf-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 40px 20px;
+  border: 1px dashed var(--stroke-strong);
+  border-radius: var(--radius);
+  color: var(--text-2);
+  font-size: 14px;
+}
+.cf-spinner {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  border-top-color: var(--accent);
+  animation: cf-spin 0.9s linear infinite;
+}
+@keyframes cf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* ---------- Información (in-) ---------- */
+.in-top {
+  align-items: stretch;
+}
+.in-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.in-view .is-busy svg {
+  animation: cf-spin 0.9s linear infinite;
+}
+.in-identity {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 14px;
+}
+.in-name {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+.in-demo-note {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fde68a;
+}
+.in-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.in-facts-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.in-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(0, 0, 0, 0.24);
+}
+.in-fact dt {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.in-fact dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.in-batt {
+  padding: 10px 0 16px;
+}
+.in-batt-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.in-batt-value {
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.in-batt-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--stroke);
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.in-batt-state svg {
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+}
+.in-batt-bar {
+  margin-top: 12px;
+  height: 6px;
+}
+.in-batt-help {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.in-danger {
+  border-color: rgba(248, 113, 113, 0.32);
+  background: linear-gradient(165deg, rgba(248, 113, 113, 0.07), rgba(255, 255, 255, 0.02));
+}
+.in-danger-title svg {
+  color: #fca5a5;
+}
+.in-danger-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0 0 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(248, 113, 113, 0.28);
+  background: rgba(248, 113, 113, 0.08);
+  font-size: 13px;
+  line-height: 1.5;
+  color: #fecaca;
+}
+.in-danger-warn svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: #fca5a5;
+}
+.in-danger-warn strong {
+  color: #fff;
+  font-weight: 700;
+}
+.in-danger-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+  padding: 16px 0;
+}
+.in-danger-row + .in-danger-row {
+  border-top: 1px solid var(--stroke);
+}
+.in-danger-row .cf-setting-text {
+  flex: 1 1 320px;
+}
+.in-danger-row .btn {
+  flex: none;
+}
+.in-danger-msg {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--stroke);
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.in-note {
+  margin: 0 0 14px;
+  max-width: 68ch;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+.in-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--stroke);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--accent);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.in-link svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.in-link:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--stroke-strong);
+  transform: translateY(-1px);
+}
+.in-link:active {
+  transform: translateY(0);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 720px) {
+  .cf-setting {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .cf-setting select {
+    width: 100%;
+    min-width: 0;
+  }
+  .cf-switch {
+    justify-self: start;
+  }
+  .cf-actions .btn {
+    width: 100%;
+  }
+  .in-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .in-head-actions {
+    width: 100%;
+  }
+  .in-head-actions .btn {
+    flex: 1 1 auto;
+  }
+  .in-danger-row .btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-spinner,
+  .in-view .is-busy svg {
+    animation: none;
+  }
+}

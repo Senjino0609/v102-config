@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>V102 Config — Iluminación, teclas y macros del EWEADN V102</title>
+    <meta
+      name="description"
+      content="Configurador web en español para el teclado EWEADN V102: iluminación, teclas, macros, ajustes e información. Se conecta directo por WebHID."
+    />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230a0d16'/%3E%3Crect x='5' y='9' width='22' height='14' rx='3' fill='none' stroke='%2322d3ee' stroke-width='2'/%3E%3Cpath d='M9 14h2m3 0h2m3 0h2m-12 4h12' stroke='%2322d3ee' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./assets/styles.css" />
+    <link rel="stylesheet" href="./assets/teclas.css" />
+    <link rel="stylesheet" href="./assets/macros.css" />
+    <link rel="stylesheet" href="./assets/config.css" />
+    <link rel="stylesheet" href="./assets/diagnostico.css" />
+  </head>
+  <body>
+    <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="noise" aria-hidden="true"></div>
+
+    <div class="app">
+      <!-- ================= Barra lateral ================= -->
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-keyboard"></use></svg>
+          </span>
+          <div>
+            <div class="brand-name">V102 Config</div>
+            <div class="brand-sub">Panel de luz y teclas</div>
+          </div>
+        </div>
+
+        <section class="device-card" aria-label="Estado del teclado">
+          <div class="device-head">
+            <div>
+              <div class="device-model">EWEADN V102</div>
+              <div class="device-variant" id="device-variant">Sin conectar</div>
+            </div>
+            <span class="pill" id="conn-pill" data-state="off"><span class="dot"></span><span id="conn-text">Sin conectar</span></span>
+          </div>
+          <div class="device-stats">
+            <div class="stat">
+              <span class="stat-label">Batería</span>
+              <span class="stat-value"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-battery"></use></svg><span id="stat-battery">—</span></span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Conexión</span>
+              <span class="stat-value"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-cable"></use></svg><span id="stat-mode">—</span></span>
+            </div>
+          </div>
+          <div class="battery-bar" aria-hidden="true"><span id="battery-fill"></span></div>
+          <div class="theme-swatch"><i aria-hidden="true"></i><span id="theme-label">Tema sincronizado con la luz del teclado</span></div>
+        </section>
+
+        <nav class="nav" aria-label="Secciones">
+          <div class="nav-label">Teclado</div>
+          <button type="button" data-tab="luces" aria-current="page">
+            <svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-lightbulb"></use></svg> Iluminación
+          </button>
+          <button type="button" data-tab="teclas">
+            <svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-command"></use></svg> Teclas
+          </button>
+          <button type="button" data-tab="macros">
+            <svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-zap"></use></svg> Macros
+          </button>
+          <div class="nav-label">Equipo</div>
+          <button type="button" data-tab="ajustes">
+            <svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-sliders-horizontal"></use></svg> Configuración
+          </button>
+          <button type="button" data-tab="info">
+            <svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-info"></use></svg> Información
+          </button>
+          <div class="nav-label">Soporte</div>
+          <button type="button" data-tab="diagnostico">
+            <svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-activity"></use></svg> Diagnóstico
+          </button>
+        </nav>
+
+        <div class="sidebar-foot">
+          <label class="control">
+            <span class="control-label"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-layers"></use></svg> Perfil</span>
+            <select id="profile-select" aria-label="Perfil de configuración">
+              <option value="0">Perfil 1</option>
+              <option value="1">Perfil 2</option>
+              <option value="2">Perfil 3</option>
+              <option value="3">Perfil 4</option>
+            </select>
+          </label>
+          <button type="button" class="btn btn-primary btn-block" id="btn-connect">
+            <svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-plug"></use></svg>
+            <span>Conectar teclado</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- ================= Contenido ================= -->
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <h1 class="page-title" id="page-title">Iluminación</h1>
+            <p class="page-sub" id="page-sub">Efectos, color, brillo y luz del logo. El fondo y los acentos siguen el color de tu teclado.</p>
+          </div>
+          <div class="topbar-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-demo" title="Ver la interfaz con un teclado simulado">
+              <svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-sparkles"></use></svg> Modo demo
+            </button>
+          </div>
+        </header>
+
+        <!-- ============ ILUMINACIÓN ============ -->
+        <section class="tab-panel" id="panel-luces" aria-label="Iluminación">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-waves"></use></svg> Vista previa</h2>
+                <label class="switch">
+                  <input type="checkbox" id="light-power" checked />
+                  <span class="switch-track"></span>
+                  <b>Luz</b>
+                </label>
+              </div>
+              <div class="kb-stage" id="kb-stage">
+                <div class="kb-board" id="kb-board" data-effect="wave" data-glow="on" aria-hidden="true">
+                  <div class="kb-head">
+                    <div class="kb-fn" id="kb-fn"></div>
+                    <div class="kb-aux">
+                      <span class="kb-screen"><i></i><i></i><i></i></span>
+                      <span class="kb-knob"></span>
+                    </div>
+                  </div>
+                  <div class="kb-deck">
+                    <div class="kb-main" id="kb-main"></div>
+                    <div class="kb-nav" id="kb-nav"></div>
+                    <div class="kb-numpad" id="kb-numpad"></div>
+                  </div>
+                </div>
+                <div class="kb-meta">
+                  <span>Efecto <b id="kb-effect-name">Ola</b></span>
+                  <span>Color <b id="kb-color-name">Cian</b></span>
+                  <span>Brillo <b id="kb-brillo">80%</b></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-palette"></use></svg> Color y brillo</h2>
+              </div>
+              <div class="control">
+                <div class="control-head">
+                  <span class="control-label"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-sun"></use></svg> Brillo</span>
+                  <span class="control-value" id="brightness-val">80%</span>
+                </div>
+                <input type="range" id="brightness" min="20" max="100" step="20" value="80" aria-label="Brillo" />
+              </div>
+              <div class="control" style="margin-top: 14px">
+                <div class="control-head">
+                  <span class="control-label"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-gauge"></use></svg> Velocidad</span>
+                  <span class="control-value" id="speed-val">3/5</span>
+                </div>
+                <input type="range" id="speed" min="1" max="5" step="1" value="3" aria-label="Velocidad del efecto" />
+              </div>
+              <hr class="divider" style="margin: 16px 0" />
+              <div class="control">
+                <span class="control-label"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-droplets"></use></svg> Color</span>
+                <div class="swatches" id="swatches" role="group" aria-label="Color de la luz"></div>
+                <label class="color-custom">
+                  <input type="color" id="color-custom" value="#00FFFF" aria-label="Color del tema" />
+                  <span>Color del tema</span>
+                </label>
+              </div>
+              <div class="control" id="fx-color-row" style="margin-top: 14px" hidden>
+                <div class="control-head">
+                  <span class="control-label"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-droplets"></use></svg> <span id="fx-color-label">Color del efecto</span></span>
+                </div>
+                <select id="fx-color-select" aria-label="Color del efecto"></select>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-sparkles"></use></svg> Efecto</h2>
+              <p class="card-hint">Elige el patrón de la luz; se aplica al teclado al confirmar.</p>
+            </div>
+            <div class="chips" id="effect-chips" role="group" aria-label="Efecto de iluminación"></div>
+          </div>
+
+          <div class="card" id="logo-card">
+            <div class="card-head">
+              <h2 class="card-title"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-sparkle"></use></svg> Luz del logo</h2>
+            </div>
+            <div class="row">
+              <select id="logo-light" aria-label="Luz del logo">
+                <option value="sync">Sincronizada con la luz de las teclas</option>
+                <option value="red">Rojo</option>
+                <option value="green">Verde</option>
+                <option value="blue">Azul</option>
+                <option value="yellow">Amarillo</option>
+                <option value="cyan">Cian</option>
+                <option value="purple">Morado</option>
+                <option value="white">Blanco</option>
+                <option value="off">Apagada</option>
+              </select>
+              <span class="spacer"></span>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-lights">
+                <svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-rotate-ccw"></use></svg> Valores por defecto
+              </button>
+              <button type="button" class="btn btn-primary" id="btn-apply-lights">
+                <svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-save"></use></svg> Aplicar cambios
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ TECLAS ============ -->
+        <section class="tab-panel" id="panel-teclas" aria-label="Teclas" hidden>
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-command"></use></svg> Asignación de teclas</h2>
+              <p class="card-hint">Sección en construcción: mapa de teclas, capas Estándar/FN y test en vivo.</p>
+            </div>
+            <div class="empty-state" id="teclas-slot">
+              <svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-command"></use></svg>
+              <div><strong>Módulo de teclas</strong><br />Aquí va el editor de teclas del V102.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ MACROS ============ -->
+        <section class="tab-panel" id="panel-macros" aria-label="Macros" hidden>
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-zap"></use></svg> Macros</h2>
+              <p class="card-hint">Sección en construcción: lista, editor, grabación y bucles.</p>
+            </div>
+            <div class="empty-state" id="macros-slot">
+              <svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-zap"></use></svg>
+              <div><strong>Módulo de macros</strong><br />Aquí va el editor de macros del V102.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ CONFIGURACIÓN ============ -->
+        <section class="tab-panel" id="panel-ajustes" aria-label="Configuración" hidden>
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-sliders-horizontal"></use></svg> Configuración del teclado</h2>
+              <p class="card-hint">Sección en construcción: energía, perilla, sistema y Fn libre.</p>
+            </div>
+            <div class="empty-state" id="ajustes-slot">
+              <svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-sliders-horizontal"></use></svg>
+              <div><strong>Módulo de configuración</strong><br />Aquí van los ajustes del V102.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ INFORMACIÓN ============ -->
+        <section class="tab-panel" id="panel-info" aria-label="Información" hidden>
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-info"></use></svg> Información del dispositivo</h2>
+              <p class="card-hint">Sección en construcción: versiones, MAC, serie y restablecer fábrica.</p>
+            </div>
+            <div class="empty-state" id="info-slot">
+              <svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-info"></use></svg>
+              <div><strong>Módulo de información</strong><br />Aquí van los datos del V102.</div>
+            </div>
+          </div>
+        </section>
+        <!-- ============ DIAGNÓSTICO ============ -->
+        <section class="tab-panel" id="panel-diagnostico" aria-label="Diagnóstico" hidden></section>
+      </main>
+    </div>
+
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+
+    <dialog class="modal" id="confirm-modal">
+      <form method="dialog">
+        <div class="modal-body">
+          <h3 class="modal-title" id="modal-title">¿Confirmar?</h3>
+          <p class="modal-text" id="modal-text"></p>
+        </div>
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-ghost btn-sm" value="cancel">Cancelar</button>
+          <button type="submit" class="btn btn-danger btn-sm" value="ok" id="modal-ok">Confirmar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="./assets/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,404 @@
+/* ============================================================
+   V102 Config — diagnostico.js
+   Pestaña de diagnóstico: probar WebHID con filtro abierto,
+   con el filtro oficial y por ID; inspeccionar colecciones HID
+   y probar el protocolo del V102 (getDeviceInfo).
+   ============================================================ */
+
+import { createV102, parseDeviceInfo, VARIANTS } from "./protocol.js";
+
+const { toast, MODULES } = window.V102;
+
+const hex = (n, pad = 4) => "0x" + (Number(n) || 0).toString(16).toUpperCase().padStart(pad, "0");
+const toHex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, "0").toUpperCase()).join(" ");
+
+const OFFICIAL_FILTERS = [
+  { usagePage: 0xc0, usage: 1 },
+  { usagePage: 0xff00, usage: 0x0e },
+];
+const VIDPID_FILTERS = [{ vendorId: 0x05ac, productId: 0x024f }];
+
+const panel = () => document.getElementById("panel-diagnostico");
+
+/* ---------- Estado del módulo ---------- */
+const state = {
+  lastFound: [], // dispositivos obtenidos con requestDevice/getDevices
+  logs: [],
+};
+
+function log(line) {
+  const t = new Date().toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  state.logs.unshift(`${t} · ${line}`);
+  state.logs = state.logs.slice(0, 40);
+  renderLog();
+}
+
+function collectionSummary(device) {
+  const cols = [];
+  for (const c of device.collections || []) {
+    const parts = [];
+    const n = (arr) => (Array.isArray(arr) ? arr.length : 0);
+    if (n(c.inputReports)) parts.push(`${n(c.inputReports)} in`);
+    if (n(c.outputReports)) parts.push(`${n(c.outputReports)} out`);
+    if (n(c.featureReports)) parts.push(`${n(c.featureReports)} feat`);
+    cols.push({ usagePage: c.usagePage, usage: c.usage, details: parts.join(", ") || "—" });
+  }
+  return cols;
+}
+
+function matchesOfficial(device) {
+  return collectionSummary(device).some(
+    (c) => (c.usagePage === 0xc0 && c.usage === 1) || (c.usagePage === 0xff00 && c.usage === 0x0e)
+  );
+}
+
+function deviceCard(device, idx) {
+  const cols = collectionSummary(device);
+  const official = matchesOfficial(device);
+  const el = document.createElement("article");
+  el.className = "dg-device";
+  el.dataset.idx = String(idx);
+
+  const head = document.createElement("div");
+  head.className = "dg-device-head";
+  const title = document.createElement("strong");
+  title.textContent = device.productName || "(sin nombre)";
+  head.appendChild(title);
+  const badge = document.createElement("span");
+  badge.className = "pill";
+  badge.dataset.state = official ? "on" : "off";
+  badge.innerHTML = `<span class="dot"></span><span>${official ? "Coincide con filtro oficial" : "No coincide con el filtro oficial"}</span>`;
+  head.appendChild(badge);
+  el.appendChild(head);
+
+  const meta = document.createElement("div");
+  meta.className = "dg-meta mono";
+  meta.textContent = `VID ${hex(device.vendorId)} · PID ${hex(device.productId)} · ${device.manufacturerName || "fabricante —"}${device.serialNumber ? " · SN " + device.serialNumber : ""}`;
+  el.appendChild(meta);
+
+  if (cols.length) {
+    const list = document.createElement("ul");
+    list.className = "dg-cols mono";
+    for (const c of cols) {
+      const li = document.createElement("li");
+      li.textContent = `usagePage ${hex(c.usagePage)} · usage ${hex(c.usage)} · ${c.details}`;
+      list.appendChild(li);
+    }
+    el.appendChild(list);
+  } else {
+    const p = document.createElement("p");
+    p.className = "dg-meta";
+    p.textContent = "Sin colecciones HID visibles para esta página.";
+    el.appendChild(p);
+  }
+
+  const actions = document.createElement("div");
+  actions.className = "row";
+  const probeBtn = document.createElement("button");
+  probeBtn.type = "button";
+  probeBtn.className = "btn btn-sm";
+  probeBtn.innerHTML = `<svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-activity"></use></svg><span>Probar protocolo V102</span>`;
+  const out = document.createElement("pre");
+  out.className = "dg-out mono";
+  out.hidden = true;
+  probeBtn.addEventListener("click", async () => {
+    probeBtn.disabled = true;
+    out.hidden = false;
+    out.textContent = "Probando…";
+    try {
+      const res = await probeRaw(device);
+      out.textContent = res.text;
+      log(`Prueba de protocolo en ${device.productName || "dispositivo"}: ${res.ok ? "responde como V102" : "sin respuesta V102"}`);
+    } catch (err) {
+      out.textContent = "Error: " + (err?.message || err);
+      log(`Error probando protocolo: ${err?.message || err}`);
+    } finally {
+      probeBtn.disabled = false;
+    }
+  });
+  actions.appendChild(probeBtn);
+  el.appendChild(actions);
+  el.appendChild(out);
+  return el;
+}
+
+/** Envía 55 AA 80 y muestra la respuesta cruda + parseada. */
+async function probeRaw(device) {
+  const wasOpen = device.opened;
+  if (!wasOpen) await device.open();
+  let reportId = 0;
+  for (const c of device.collections || []) {
+    for (const r of c.outputReports || []) {
+      if (r.reportId !== undefined) {
+        reportId = r.reportId;
+        break;
+      }
+    }
+  }
+  const frame = new Uint8Array(64);
+  frame[0] = 0x55;
+  frame[1] = 0xaa;
+  frame[2] = 0x80;
+
+  const resp = await new Promise((resolve) => {
+    let done = false;
+    const onInput = (e) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      device.removeEventListener("inputreport", onInput);
+      resolve(new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength));
+    };
+    const timer = setTimeout(() => {
+      if (done) return;
+      done = true;
+      device.removeEventListener("inputreport", onInput);
+      resolve(null);
+    }, 900);
+    device.addEventListener("inputreport", onInput);
+    device.sendReport(reportId, frame).catch(() => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      device.removeEventListener("inputreport", onInput);
+      resolve(null);
+    });
+  });
+
+  if (!wasOpen) {
+    try {
+      await device.close();
+    } catch {
+      /* ignorar */
+    }
+  }
+
+  if (!resp) {
+    return { ok: false, text: `Sin respuesta a la trama 55 AA 80 (reportId ${reportId}).` };
+  }
+  const len = Math.min(resp.length, 40);
+  const head = toHex(resp.slice(0, len));
+  const parsed = parseDeviceInfo(resp);
+  if (!parsed.ok) {
+    return { ok: false, text: `Respuesta cruda (${resp.length} bytes, reportId ${reportId}):\n${head}\nNo corresponde a getDeviceInfo del V102 (motivo: ${parsed.reason}).` };
+  }
+  const variant = VARIANTS[parsed.drvSN];
+  const lines = [
+    `Respuesta cruda (${resp.length} bytes, reportId ${reportId}):`,
+    head,
+    "",
+    "Interpretación:",
+    `  Variante: ${variant ? variant.name + " (" + variant.key + ")" : "desconocida"}`,
+    `  drvSN: ${parsed.drvSNHex} (${parsed.drvSN})`,
+    `  Firmware: ${parsed.versionStr}`,
+    `  Modo: ${parsed.usbMode} (curMode ${parsed.curMode})`,
+    `  Batería: ${parsed.battery}%${parsed.charging ? " (cargando)" : ""}${parsed.full ? " (llena)" : ""}`,
+    `  VID/PID: ${hex(parsed.deviceVID)} / ${hex(parsed.devicePID)}`,
+    `  MAC: ${parsed.mac}`,
+  ];
+  return { ok: true, text: lines.join("\n") };
+}
+
+/* ---------- Vistas ---------- */
+
+function el(tag, cls, html) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html !== undefined) e.innerHTML = html;
+  return e;
+}
+
+function render() {
+  const root = panel();
+  if (!root) return;
+  root.innerHTML = "";
+
+  const supported = "hid" in navigator;
+  const secure = window.isSecureContext;
+
+  /* Aviso de estado del navegador */
+  const infoCard = el("div", "card");
+  infoCard.innerHTML = `
+    <div class="card-head">
+      <h2 class="card-title"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-activity"></use></svg> Diagnóstico de conexión HID</h2>
+      <p class="card-hint">Prueba aquí si el navegador ve tu teclado, sin filtro y con los filtros del HUB oficial.</p>
+    </div>
+    <div class="dg-status">
+      <span class="pill" data-state="${supported ? "on" : "off"}"><span class="dot"></span><span>WebHID ${supported ? "disponible" : "no disponible"}</span></span>
+      <span class="pill" data-state="${secure ? "on" : "off"}"><span class="dot"></span><span>Contexto seguro ${secure ? "sí" : "no (usa HTTPS o localhost)"}</span></span>
+      <span class="pill" data-state="off"><span class="dot"></span><span>${navigator.userAgent.includes("Edg/") ? "Microsoft Edge" : navigator.userAgent.includes("Chrome/") ? "Google Chrome" : "Navegador"}</span></span>
+    </div>
+    <p class="card-hint dg-note">El teclado debe estar conectado por cable USB-C (el HUB no funciona por Bluetooth y muchos V102 no aparecen con el receptor 2.4G). Desconecta el receptor antes de probar.</p>
+  `;
+  root.appendChild(infoCard);
+
+  /* Botones de búsqueda */
+  const searchCard = el("div", "card");
+  searchCard.innerHTML = `
+    <div class="card-head">
+      <h2 class="card-title"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-list-checks"></use></svg> Buscar dispositivos</h2>
+    </div>
+    <div class="row dg-actions">
+      <button type="button" class="btn btn-primary" id="dg-all"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-usb"></use></svg> Probar sin filtro (todos los HID)</button>
+      <button type="button" class="btn" id="dg-official"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-plug"></use></svg> Filtro oficial (usage 0xC0/0xFF00)</button>
+      <button type="button" class="btn" id="dg-vidpid"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-command"></use></svg> Filtro por ID (05AC:024F)</button>
+      <button type="button" class="btn btn-ghost" id="dg-granted"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-refresh-cw"></use></svg> Ya autorizados</button>
+    </div>
+    <p class="card-hint dg-note" id="dg-search-note">Ninguna prueba todavía. «Sin filtro» muestra todos los HID que el navegador ve; el filtro oficial solo muestra los que el HUB de EWEADN aceptaría.</p>
+  `;
+  root.appendChild(searchCard);
+
+  /* Resultados */
+  const resCard = el("div", "card");
+  resCard.id = "dg-results-card";
+  const resHead = el("div", "card-head", `<h2 class="card-title"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-monitor"></use></svg> Dispositivos encontrados</h2>`);
+  resCard.appendChild(resHead);
+  const results = el("div", "dg-results");
+  results.id = "dg-results";
+  resCard.appendChild(results);
+  root.appendChild(resCard);
+
+  /* Registro */
+  const logCard = el("div", "card");
+  logCard.innerHTML = `
+    <div class="card-head">
+      <h2 class="card-title"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-file-text"></use></svg> Registro</h2>
+      <div class="row">
+        <button type="button" class="btn btn-sm btn-ghost" id="dg-copy"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-copy"></use></svg> Copiar informe</button>
+      </div>
+    </div>
+    <pre class="dg-log mono" id="dg-log" aria-live="polite"></pre>
+  `;
+  root.appendChild(logCard);
+
+  /* Eventos */
+  const note = document.getElementById("dg-search-note");
+  const resultsEl = document.getElementById("dg-results");
+
+  function showResults(list, label, emptyMsg) {
+    resultsEl.innerHTML = "";
+    state.lastFound = list;
+    if (!list.length) {
+      resultsEl.innerHTML = `<div class="empty-state"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-circle-help"></use></svg><div><strong>${emptyMsg}</strong></div></div>`;
+      note.textContent = `${label}: 0 dispositivos.`;
+      log(`${label}: 0 dispositivos`);
+      return;
+    }
+    note.textContent = `${label}: ${list.length} dispositivo(s) encontrado(s).`;
+    list.forEach((d, i) => resultsEl.appendChild(deviceCard(d, i)));
+    log(`${label}: ${list.length} dispositivo(s): ${list.map((d) => d.productName || "sin nombre").join(", ")}`);
+  }
+
+  function describeError(err) {
+    if (!err) return "error desconocido";
+    if (err.name === "NotFoundError") return "no hay dispositivos que coincidan con el filtro";
+    if (err.name === "SecurityError") return "el navegador exigió un clic directo en el botón";
+    return err.message || String(err);
+  }
+
+  document.getElementById("dg-all").addEventListener("click", async () => {
+    try {
+      const list = await navigator.hid.requestDevice({ filters: [] });
+      showResults(list, "Sin filtro (todos los HID)", "El diálogo no mostró dispositivos compatibles");
+    } catch (err) {
+      note.textContent = "Sin filtro: " + describeError(err);
+      log("Sin filtro: " + describeError(err));
+      showResults([], "Sin filtro (todos los HID)", describeError(err));
+    }
+  });
+
+  document.getElementById("dg-official").addEventListener("click", async () => {
+    try {
+      const list = await navigator.hid.requestDevice({ filters: OFFICIAL_FILTERS });
+      showResults(list, "Filtro oficial (usagePage 0xC0/1 y 0xFF00/0x0E)", "Ningún dispositivo coincide con el filtro oficial");
+    } catch (err) {
+      note.textContent = "Filtro oficial: " + describeError(err);
+      log("Filtro oficial: " + describeError(err));
+      showResults([], "Filtro oficial", describeError(err));
+    }
+  });
+
+  document.getElementById("dg-vidpid").addEventListener("click", async () => {
+    try {
+      const list = await navigator.hid.requestDevice({ filters: VIDPID_FILTERS });
+      showResults(list, "Filtro por ID (vid 0x05AC · pid 0x024F)", "Ningún dispositivo con ese VID/PID");
+    } catch (err) {
+      note.textContent = "Filtro por ID: " + describeError(err);
+      log("Filtro por ID: " + describeError(err));
+      showResults([], "Filtro por ID", describeError(err));
+    }
+  });
+
+  async function refreshGranted(silent = false) {
+    try {
+      const list = await navigator.hid.getDevices();
+      if (!list.length) {
+        if (!silent) {
+          showResults([], "Ya autorizados", "No hay HID autorizados previamente para esta página");
+        }
+        return;
+      }
+      showResults(list, "Ya autorizados (getDevices)", "Sin dispositivos autorizados");
+    } catch (err) {
+      log("getDevices: " + describeError(err));
+    }
+  }
+  document.getElementById("dg-granted").addEventListener("click", () => refreshGranted(false));
+
+  document.getElementById("dg-copy").addEventListener("click", async () => {
+    const text = buildReport();
+    try {
+      await navigator.clipboard.writeText(text);
+      toast("Informe copiado al portapapeles");
+    } catch {
+      toast("No se pudo copiar; selecciona el texto del registro", "error");
+    }
+  });
+
+  renderLog();
+  refreshGranted(true);
+}
+
+function renderLog() {
+  const logEl = document.getElementById("dg-log");
+  if (logEl) logEl.textContent = state.logs.length ? state.logs.join("\n") : "—";
+}
+
+function buildReport() {
+  const lines = [
+    "— V102 Config · informe de diagnóstico —",
+    `Fecha: ${new Date().toISOString()}`,
+    `Navegador: ${navigator.userAgent}`,
+    `WebHID: ${"hid" in navigator ? "sí" : "no"} · Contexto seguro: ${window.isSecureContext ? "sí" : "no"}`,
+    `URL: ${location.href}`,
+    "",
+  ];
+  for (const d of state.lastFound) {
+    lines.push(
+      `Dispositivo: ${d.productName || "(sin nombre)"} · VID ${hex(d.vendorId)} PID ${hex(d.productId)} · coincide con filtro oficial: ${matchesOfficial(d) ? "sí" : "no"}`
+    );
+    for (const c of collectionSummary(d)) lines.push(`   usagePage ${hex(c.usagePage)} usage ${hex(c.usage)} (${c.details})`);
+  }
+  lines.push("", "Registro:", ...state.logs);
+  return lines.join("\n");
+}
+
+/* ---------- Registro en la app ---------- */
+if ("hid" in navigator) {
+  try {
+    navigator.hid.addEventListener("connect", (e) => log(`HID conectado: ${e.device.productName || "dispositivo"} (${hex(e.device.vendorId)}:${hex(e.device.productId)})`));
+    navigator.hid.addEventListener("disconnect", (e) => log(`HID desconectado: ${e.device.productName || "dispositivo"}`));
+  } catch {
+    /* ignorar */
+  }
+}
+
+MODULES.diagnostico = {
+  onReady() {
+    render();
+  },
+  onShow() {
+    if (!panel().children.length) render();
+    else renderLog();
+  },
+};

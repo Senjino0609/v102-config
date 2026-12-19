@@ -1,0 +1,598 @@
+/* ============================================================
+   V102 Config — teclas.css
+   Pestaña Teclas: mapa del V102, capas Estándar/FN, editor y
+   catálogo de funciones. Solo clases propias con prefijo tk-;
+   el resto del sistema visual vive en styles.css.
+   ============================================================ */
+
+.tk-root {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.tk-root [hidden] {
+  display: none !important;
+}
+
+.tk-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  transition: opacity var(--dur) var(--ease);
+}
+.tk-root[data-loading="true"] .tk-fieldset {
+  opacity: 0.55;
+}
+
+.tk-empty {
+  gap: 12px;
+  padding: 36px 20px;
+}
+.tk-empty > div {
+  max-width: 58ch;
+  font-size: 14px;
+}
+.tk-empty strong {
+  color: var(--text);
+  font-size: 15px;
+}
+
+/* ---------- Cabeceras ---------- */
+
+.tk-head {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.tk-head-title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.tk-head-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Selector de capa ---------- */
+
+.tk-seg {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 12px;
+  border: 1px solid var(--stroke);
+  background: rgba(0, 0, 0, 0.28);
+}
+.tk-seg button {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 700;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.tk-seg button:hover:not(:disabled) {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+}
+.tk-seg button[aria-pressed="true"] {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 48%, transparent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.tk-seg button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------- Barra de herramientas y avisos ---------- */
+
+.tk-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.tk-status {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.tk-count {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--stroke);
+  background: rgba(255, 255, 255, 0.04);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.tk-count[data-full="true"] {
+  color: #fde68a;
+  border-color: rgba(253, 230, 138, 0.35);
+  background: rgba(253, 230, 138, 0.1);
+}
+.tk-layer-note,
+.tk-test-hint,
+.tk-notice {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--stroke);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.tk-layer-note,
+.tk-test-hint {
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+.tk-notice[data-kind="warn"] {
+  color: #fde68a;
+  border-color: rgba(253, 230, 138, 0.35);
+  background: rgba(253, 230, 138, 0.08);
+}
+.tk-notice[data-kind="error"] {
+  color: #fecaca;
+  border-color: rgba(248, 113, 113, 0.45);
+  background: rgba(248, 113, 113, 0.08);
+}
+
+/* ---------- Escenario y mapa ---------- */
+
+.tk-stage {
+  padding: 16px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 55%),
+    rgba(0, 0, 0, 0.28);
+}
+.tk-scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--accent) 45%, transparent) transparent;
+}
+.tk-board {
+  position: relative;
+  width: 100%;
+  min-width: 720px;
+  margin: 0 auto;
+}
+.tk-key {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 2px 4px;
+  border-radius: 6px;
+  border: 2px solid transparent;
+  outline: 1px solid rgba(255, 255, 255, 0.1);
+  outline-offset: -1px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+  color: var(--text-2);
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.tk-key[data-round="1"] {
+  padding: 2px;
+  border-radius: 50%;
+  letter-spacing: -0.03em;
+}
+.tk-key:hover:not(:disabled) {
+  color: var(--text);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.06));
+  outline-color: rgba(255, 255, 255, 0.24);
+}
+.tk-key[aria-pressed="true"] {
+  color: var(--text);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, rgba(255, 255, 255, 0.04));
+  outline-color: transparent;
+}
+.tk-key[data-mod="true"]::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-2);
+  pointer-events: none;
+}
+.tk-key[data-mod="true"][aria-pressed="true"]::after {
+  background: var(--accent-3);
+}
+.tk-key:disabled {
+  color: var(--text-3);
+  background: rgba(255, 255, 255, 0.02);
+  outline-color: rgba(255, 255, 255, 0.05);
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.tk-key:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  z-index: 2;
+}
+.tk-key[data-test="tested"] {
+  color: var(--text);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  outline-color: transparent;
+}
+.tk-key[data-test="pressed"] {
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  background: var(--accent);
+  outline-color: transparent;
+}
+.tk-key-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Leyenda ---------- */
+
+.tk-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.tk-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tk-sw {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 2px solid transparent;
+  outline: 1px solid rgba(255, 255, 255, 0.14);
+  outline-offset: -1px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.tk-sw-sel {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  outline-color: transparent;
+}
+.tk-sw-mod {
+  position: relative;
+  outline-color: transparent;
+  background: transparent;
+}
+.tk-sw-mod::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: var(--accent-2);
+}
+.tk-sw-lock {
+  background: rgba(255, 255, 255, 0.03);
+  outline-color: rgba(255, 255, 255, 0.08);
+  opacity: 0.5;
+}
+.tk-sw-pressed {
+  border-color: var(--accent);
+  background: var(--accent);
+  outline-color: transparent;
+}
+.tk-sw-tested {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  outline-color: transparent;
+}
+
+/* ---------- Editor y catálogo ---------- */
+
+.tk-editor-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.tk-selected {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.tk-sel-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.tk-keycap {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 64px;
+  max-width: 96px;
+  min-height: 64px;
+  padding: 8px;
+  border-radius: 14px;
+  border: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.tk-sel-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tk-sel-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.tk-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--stroke);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-2);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.tk-tag[data-mod="true"] {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent-2) 55%, transparent);
+  background: color-mix(in srgb, var(--accent-2) 18%, transparent);
+}
+.tk-sel-meta {
+  color: var(--text-2);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  overflow-wrap: anywhere;
+}
+.tk-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.tk-facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--stroke);
+  background: rgba(0, 0, 0, 0.18);
+}
+.tk-facts dt {
+  flex: none;
+  color: var(--text-2);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.tk-facts dd {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.tk-facts dd.mono {
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 400;
+}
+.tk-sel-note {
+  margin: 12px 0 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--stroke);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.tk-sel-note[data-kind="warn"] {
+  color: #fde68a;
+  border-color: rgba(253, 230, 138, 0.35);
+  background: rgba(253, 230, 138, 0.08);
+}
+.tk-sel-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.tk-counter {
+  color: var(--text-2);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.tk-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tk-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--stroke);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.tk-cat svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.tk-cat:hover:not(:disabled):not([aria-pressed="true"]) {
+  color: var(--text);
+  border-color: var(--stroke-strong);
+  background: rgba(255, 255, 255, 0.07);
+}
+.tk-cat[aria-pressed="true"] {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.tk-cat[aria-pressed="true"] svg {
+  color: var(--accent);
+}
+.tk-cat:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.tk-fn-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.tk-search {
+  flex: 1 1 200px;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--stroke);
+  background: #0c0f19;
+  color: var(--text);
+  font-size: 13px;
+  transition: border-color var(--dur) var(--ease);
+}
+.tk-search::placeholder {
+  color: var(--text-2);
+  opacity: 0.7;
+}
+.tk-search:hover {
+  border-color: var(--stroke-strong);
+}
+.tk-search:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.tk-fn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+  padding: 2px;
+  max-height: 336px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--accent) 45%, transparent) transparent;
+}
+.tk-fn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  border: 1px solid var(--stroke);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.tk-fn:hover:not(:disabled):not([aria-pressed="true"]) {
+  color: var(--text);
+  border-color: var(--stroke-strong);
+  background: rgba(255, 255, 255, 0.07);
+}
+.tk-fn[aria-pressed="true"] {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent-2) 10%, transparent));
+}
+.tk-fn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.tk-fn-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 20px 10px;
+  color: var(--text-2);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1080px) {
+  .tk-editor-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  .tk-head-tools {
+    width: 100%;
+  }
+  .tk-fn-grid {
+    max-height: 300px;
+  }
+}
