@@ -75,7 +75,7 @@ root.innerHTML = `
         ${icon("plug")}
         <div>
           <strong>No hay teclado conectado</strong><br />
-          Conecta tu EWEADN V102 por cable USB-C para leer y cambiar sus ajustes, o activa el modo demo para probar la interfaz.
+          Conecta el teclado por cable USB-C.
         </div>
         <button type="button" class="btn btn-primary" id="cf-connect">${icon("plug")}<span>Conectar teclado</span></button>
       </div>
@@ -106,15 +106,13 @@ root.innerHTML = `
     <div class="card">
       <div class="card-head cf-head">
         <h2 class="card-title">${icon("clock")} Energía y reposo</h2>
-        <p class="card-hint">Ahorra batería apagando la luz cuando no usas el teclado.</p>
       </div>
       <div class="cf-setting">
         <div class="cf-setting-text">
           <label class="control-label cf-title" for="cf-sleep">${icon("moon")} Suspensión automática</label>
-          <p class="cf-desc" id="cf-sleep-desc">El teclado entra en reposo tras un tiempo sin uso.</p>
         </div>
         <label class="switch cf-switch">
-          <input type="checkbox" id="cf-sleep" aria-describedby="cf-sleep-desc" />
+          <input type="checkbox" id="cf-sleep" />
           <span class="switch-track"></span>
           <b>Activar</b>
         </label>
@@ -122,44 +120,38 @@ root.innerHTML = `
       <div class="cf-setting" id="cf-sleep-tmr-row">
         <div class="cf-setting-text">
           <label class="control-label cf-title" for="cf-sleep-tmr">${icon("timer")} Tiempo de suspensión</label>
-          <p class="cf-desc" id="cf-sleep-tmr-desc">Cuánto espera sin actividad antes de suspenderse. Al activar la suspensión se pone en 15 minutos.</p>
         </div>
-        <select id="cf-sleep-tmr" aria-describedby="cf-sleep-tmr-desc">${options(SLEEP_OPTS)}</select>
+        <select id="cf-sleep-tmr">${options(SLEEP_OPTS)}</select>
       </div>
       <div class="cf-setting">
         <div class="cf-setting-text">
           <label class="control-label cf-title" for="cf-idle">${icon("clock")} Apagar la luz por inactividad</label>
-          <p class="cf-desc" id="cf-idle-desc">Tiempo sin pulsar teclas tras el cual se apaga la iluminación.</p>
         </div>
-        <select id="cf-idle" aria-describedby="cf-idle-desc">${options(IDLE_OPTS)}</select>
+        <select id="cf-idle">${options(IDLE_OPTS)}</select>
       </div>
     </div>
 
     <div class="card">
       <div class="card-head cf-head">
         <h2 class="card-title">${icon("settings")} Perilla y teclado</h2>
-        <p class="card-hint">Comportamiento de la perilla y de las teclas de función según tu sistema.</p>
       </div>
       <div class="cf-setting" id="cf-wk-row">
         <div class="cf-setting-text">
           <label class="control-label cf-title" for="cf-wk">${icon("circle-gauge")} Perilla (tecla del scroll)</label>
-          <p class="cf-desc" id="cf-wk-desc">Elige entre cambiar los efectos de luz con Fn o usar la perilla como control multimedia.</p>
         </div>
-        <select id="cf-wk" aria-describedby="cf-wk-desc">${options(WK_OPTS)}</select>
+        <select id="cf-wk">${options(WK_OPTS)}</select>
       </div>
       <div class="cf-setting">
         <div class="cf-setting-text">
           <label class="control-label cf-title" for="cf-os">${icon("monitor")} Sistema operativo</label>
-          <p class="cf-desc" id="cf-os-desc">Ajusta las teclas modificadoras (Ctrl, Alt, Cmd) al sistema que uses.</p>
         </div>
-        <select id="cf-os" aria-describedby="cf-os-desc">${options(OS_OPTS)}</select>
+        <select id="cf-os">${options(OS_OPTS)}</select>
       </div>
       <div class="cf-setting" id="cf-fn-row">
         <div class="cf-setting-text">
           <label class="control-label cf-title" for="cf-fn">${icon("command")} Teclas F1 a F12 (Fn libre)</label>
-          <p class="cf-desc" id="cf-fn-desc">Con «Fn + F1…F12», las teclas F comparten su función multimedia con Fn. Con «F1…F12 directas», actúan como función normal sin mantener Fn.</p>
         </div>
-        <select id="cf-fn" aria-describedby="cf-fn-desc">${options(FN_OPTS)}</select>
+        <select id="cf-fn">${options(FN_OPTS)}</select>
       </div>
     </div>
 
@@ -169,10 +161,6 @@ root.innerHTML = `
           <span class="pill" id="cf-conn-pill"><span class="dot"></span><span id="cf-conn-text">—</span></span>
           <span class="cf-conn-hint" id="cf-conn-hint"></span>
         </div>
-        <p class="cf-actions-note">
-          ${icon("info")}
-          <span>Los cambios se guardan en el teclado al pulsar «Aplicar cambios». Se conserva la iluminación actual.</span>
-        </p>
       </div>
       <button type="button" class="btn btn-primary" id="cf-apply">${icon("save")}<span>Aplicar cambios</span></button>
     </div>

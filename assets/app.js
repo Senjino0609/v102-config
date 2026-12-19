@@ -151,7 +151,6 @@ function switchTab(tab) {
   const meta = TABS[tab];
   if (meta) {
     $("#page-title").textContent = meta.title;
-    $("#page-sub").textContent = meta.sub;
   }
   const mod = MODULES[tab];
   if (mod && mod.onShow) {
@@ -324,8 +323,6 @@ function setLightColor(hex, name) {
   renderSwatches();
   applyAccent(hex);
   syncLightingPreview();
-  const el = $("#theme-label");
-  if (el) el.textContent = `Tema sincronizado: ${name || hex}`;
 }
 
 function syncLightingPreview() {
@@ -375,7 +372,7 @@ function renderDeviceCard() {
   if (!d) {
     pill.dataset.state = "off";
     text.textContent = "Sin conectar";
-    variant.textContent = "Conecta tu V102 por cable USB-C";
+    variant.textContent = "Cable USB-C";
     $("#stat-battery").textContent = "—";
     $("#stat-mode").textContent = "—";
     $("#battery-fill").style.width = "0%";

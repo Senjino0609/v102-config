@@ -431,7 +431,7 @@ const TEMPLATE = `
     <svg viewBox="0 0 24 24" aria-hidden="true"><use href="./assets/sprite.svg#i-plug"></use></svg>
     <div>
       <strong>Conecta tu V102 para editar las teclas</strong><br />
-      Enchufa el teclado por cable USB-C y pulsa «Conectar teclado». El mapa y el editor están visibles pero deshabilitados hasta que haya conexión.
+      Conecta el teclado por cable USB-C.
     </div>
     <button type="button" class="btn btn-primary" id="tk-btn-connect">
       <svg viewBox="0 0 24 24" aria-hidden="true"><use href="./assets/sprite.svg#i-plug"></use></svg>
@@ -444,7 +444,6 @@ const TEMPLATE = `
       <div class="card-head tk-head">
         <div class="tk-head-title">
           <h2 class="card-title"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="./assets/sprite.svg#i-keyboard"></use></svg> Mapa de teclas</h2>
-          <p class="card-hint">Elige una tecla del mapa para ver o cambiar su función en la capa activa.</p>
         </div>
         <div class="tk-head-tools">
           <span class="pill" id="tk-pill" data-state="demo" hidden><span class="dot"></span><span id="tk-pill-text">Demo</span></span>
@@ -473,8 +472,8 @@ const TEMPLATE = `
         </button>
       </div>
       <p class="tk-layer-note" id="tk-layer-note" hidden>En la capa FN no se pueden cambiar las teclas 1, 2, 3, 4, 5, S ni A. La tecla Fn solo acepta teclas básicas.</p>
-      <p class="tk-test-hint" id="tk-test-hint" hidden>Pulsa las teclas de tu teclado físico: se iluminan al pulsarlas y quedan marcadas como probadas al soltarlas. Usa «Limpiar» o «Terminar prueba» al acabar.</p>
       <p class="tk-notice" id="tk-notice" hidden role="status"></p>
+      <p class="tk-test-hint" id="tk-test-hint" hidden></p>
       <div class="tk-stage">
         <div class="tk-scroll">
           <div class="tk-board" id="tk-board" role="group" aria-label="Mapa de teclas del V102"></div>
@@ -508,7 +507,7 @@ const TEMPLATE = `
         <div class="card-head tk-head">
           <div class="tk-head-title">
             <h2 class="card-title"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="./assets/sprite.svg#i-list"></use></svg> Funciones disponibles</h2>
-            <p class="card-hint" id="tk-picker-hint">Elige una función para la tecla seleccionada.</p>
+            <p class="card-hint" id="tk-picker-hint"></p>
           </div>
           <span class="tk-counter" id="tk-results">0 funciones</span>
         </div>
@@ -696,7 +695,7 @@ function updatePickerStates() {
   } else if (fnKey) {
     els.pickerHint.textContent = `Tecla Fn (capa ${layerName}): solo acepta teclas básicas.`;
   } else {
-    els.pickerHint.textContent = `Elige una función para la tecla ${key.keyName || layoutDisplayName(lk)} (capa ${layerName}).`;
+    els.pickerHint.textContent = "";
   }
   for (const { btn, entry } of fnButtons) {
     const isCurrent = entry.type === key.type && entry.code1 === key.code1 && entry.code2 === key.code2;

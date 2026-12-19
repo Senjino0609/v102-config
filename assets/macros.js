@@ -361,7 +361,6 @@ function renderEmpty() {
           id: "mc-connect",
           onclick: () => document.getElementById("btn-connect")?.click(),
         }, icon("plug"), h("span", { text: "Conectar teclado" })),
-        h("p", { class: "mc-hint", text: "¿Sin teclado a mano? Activa «Modo demo» arriba para probar la interfaz." })
       )
     )
   );
@@ -426,7 +425,7 @@ function render() {
   const webBlock = h("div", { class: "mc-field mc-web", id: "mc-web-block", hidden: "" },
     h("label", { class: "mc-label", for: "mc-url", text: "Dirección web (URL)" }),
     h("div", { class: "mc-url-row" }, urlInput, urlCount),
-    h("p", { class: "mc-hint", id: "mc-url-hint", text: "Máximo 38 caracteres. El teclado la escribe como pulsaciones de teclas (letras, números y . / : - _ ? = & @)." }),
+    h("p", { class: "mc-hint", id: "mc-url-hint", text: "Máx. 38 caracteres" }),
     urlErr
   );
 
@@ -451,7 +450,6 @@ function render() {
       h("label", { class: "mc-inline", for: "mc-delay-time" },
         h("span", { class: "mc-inline-label", text: "Cada acción" }), delayTime, h("span", { class: "mc-inline-label", text: "ms" }))
     ),
-    h("p", { class: "mc-hint", text: "Retardo global de 0 a 2540 ms. El protocolo envía un solo valor para toda la macro y el teclado lo recorta a 255 ms; el mínimo interno es de 10 ms." })
   );
 
   const recBtn = h("button", {
@@ -459,7 +457,7 @@ function render() {
     onclick: toggleRecording,
   }, icon("play"), h("span", { text: "Grabar" }));
   const recCount = h("span", { class: "mc-count mono", id: "mc-count", text: `0 / ${MAX_ACTIONS} acciones` });
-  const recHint = h("span", { class: "mc-hint", id: "mc-rec-hint", text: "Pulsa «Grabar» y teclea la secuencia. También se registran los botones del ratón." });
+  const recHint = h("span", { class: "mc-hint", id: "mc-rec-hint", text: "" });
   const clearBtn = h("button", { type: "button", class: "btn btn-ghost btn-sm", onclick: clearActions },
     icon("trash-2"), h("span", { text: "Limpiar" }));
   const notice = h("p", { class: "mc-notice", id: "mc-notice", role: "status", hidden: "" });
@@ -499,7 +497,7 @@ function render() {
   if (demo) {
     nodes.push(h("div", { class: "mc-banner", role: "note" },
       icon("info"),
-      h("span", { text: "Modo demo: las macros se guardan en este navegador y los envíos se simulan; no se escribe nada en un teclado real." })
+      h("span", { text: "Modo demo" })
     ));
   }
   nodes.push(h("div", { class: "mc-layout" }, side, editor));
@@ -612,8 +610,8 @@ function updateRecordUI() {
   const use = r.recBtn.querySelector("use");
   if (use) use.setAttribute("href", `./assets/sprite.svg#i-${recording ? "x" : "play"}`);
   r.recHint.textContent = recording
-    ? "Grabando… Pulsa Esc o haz clic en «Detener» para terminar."
-    : "Pulsa «Grabar» y teclea la secuencia. También se registran los botones del ratón.";
+    ? "Grabando…"
+    : "";
   if (r.editor) r.editor.dataset.recording = recording ? "true" : "false";
 }
 
@@ -630,8 +628,8 @@ function updateActions() {
       h("li", {
         class: "mc-actions-empty",
         text: web
-          ? "Escribe una URL para ver las pulsaciones que se enviarán al teclado."
-          : "Sin acciones todavía. Pulsa «Grabar» y teclea la secuencia, o cambia a «Página web» para escribir una URL.",
+          ? "Escribe una URL"
+          : "Sin acciones",
       })
     );
     return;

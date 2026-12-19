@@ -221,14 +221,13 @@ function render() {
   infoCard.innerHTML = `
     <div class="card-head">
       <h2 class="card-title"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-activity"></use></svg> Diagnóstico de conexión HID</h2>
-      <p class="card-hint">Prueba aquí si el navegador ve tu teclado, sin filtro y con los filtros del HUB oficial.</p>
     </div>
     <div class="dg-status">
       <span class="pill" data-state="${supported ? "on" : "off"}"><span class="dot"></span><span>WebHID ${supported ? "disponible" : "no disponible"}</span></span>
       <span class="pill" data-state="${secure ? "on" : "off"}"><span class="dot"></span><span>Contexto seguro ${secure ? "sí" : "no (usa HTTPS o localhost)"}</span></span>
       <span class="pill" data-state="off"><span class="dot"></span><span>${navigator.userAgent.includes("Edg/") ? "Microsoft Edge" : navigator.userAgent.includes("Chrome/") ? "Google Chrome" : "Navegador"}</span></span>
     </div>
-    <p class="card-hint dg-note">El teclado debe estar conectado por cable USB-C (el HUB no funciona por Bluetooth y muchos V102 no aparecen con el receptor 2.4G). Desconecta el receptor antes de probar.</p>
+    <p class="card-hint dg-note">Usa cable USB-C y desconecta el receptor 2.4G.</p>
   `;
   root.appendChild(infoCard);
 
@@ -244,7 +243,7 @@ function render() {
       <button type="button" class="btn" id="dg-vidpid"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-command"></use></svg> Filtro por ID (05AC:024F)</button>
       <button type="button" class="btn btn-ghost" id="dg-granted"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-refresh-cw"></use></svg> Ya autorizados</button>
     </div>
-    <p class="card-hint dg-note" id="dg-search-note">Ninguna prueba todavía. «Sin filtro» muestra todos los HID que el navegador ve; el filtro oficial solo muestra los que el HUB de EWEADN aceptaría.</p>
+    <p class="card-hint dg-note" id="dg-search-note">Sin pruebas todavía.</p>
   `;
   root.appendChild(searchCard);
 

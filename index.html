@@ -30,7 +30,6 @@
           </span>
           <div>
             <div class="brand-name">V102 Config</div>
-            <div class="brand-sub">Panel de luz y teclas</div>
           </div>
         </div>
 
@@ -38,7 +37,7 @@
           <div class="device-head">
             <div>
               <div class="device-model">EWEADN V102</div>
-              <div class="device-variant" id="device-variant">Sin conectar</div>
+              <div class="device-variant" id="device-variant">V102</div>
             </div>
             <span class="pill" id="conn-pill" data-state="off"><span class="dot"></span><span id="conn-text">Sin conectar</span></span>
           </div>
@@ -53,7 +52,6 @@
             </div>
           </div>
           <div class="battery-bar" aria-hidden="true"><span id="battery-fill"></span></div>
-          <div class="theme-swatch"><i aria-hidden="true"></i><span id="theme-label">Tema sincronizado con la luz del teclado</span></div>
         </section>
 
         <nav class="nav" aria-label="Secciones">
@@ -103,7 +101,6 @@
         <header class="topbar">
           <div>
             <h1 class="page-title" id="page-title">Iluminación</h1>
-            <p class="page-sub" id="page-sub">Efectos, color, brillo y luz del logo. El fondo y los acentos siguen el color de tu teclado.</p>
           </div>
           <div class="topbar-actions">
             <button type="button" class="btn btn-ghost btn-sm" id="btn-demo" title="Ver la interfaz con un teclado simulado">
@@ -186,7 +183,6 @@
           <div class="card">
             <div class="card-head">
               <h2 class="card-title"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-sparkles"></use></svg> Efecto</h2>
-              <p class="card-hint">Elige el patrón de la luz; se aplica al teclado al confirmar.</p>
             </div>
             <div class="chips" id="effect-chips" role="group" aria-label="Efecto de iluminación"></div>
           </div>
@@ -220,58 +216,18 @@
 
         <!-- ============ TECLAS ============ -->
         <section class="tab-panel" id="panel-teclas" aria-label="Teclas" hidden>
-          <div class="card">
-            <div class="card-head">
-              <h2 class="card-title"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-command"></use></svg> Asignación de teclas</h2>
-              <p class="card-hint">Sección en construcción: mapa de teclas, capas Estándar/FN y test en vivo.</p>
-            </div>
-            <div class="empty-state" id="teclas-slot">
-              <svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-command"></use></svg>
-              <div><strong>Módulo de teclas</strong><br />Aquí va el editor de teclas del V102.</div>
-            </div>
-          </div>
         </section>
 
         <!-- ============ MACROS ============ -->
         <section class="tab-panel" id="panel-macros" aria-label="Macros" hidden>
-          <div class="card">
-            <div class="card-head">
-              <h2 class="card-title"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-zap"></use></svg> Macros</h2>
-              <p class="card-hint">Sección en construcción: lista, editor, grabación y bucles.</p>
-            </div>
-            <div class="empty-state" id="macros-slot">
-              <svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-zap"></use></svg>
-              <div><strong>Módulo de macros</strong><br />Aquí va el editor de macros del V102.</div>
-            </div>
-          </div>
         </section>
 
         <!-- ============ CONFIGURACIÓN ============ -->
         <section class="tab-panel" id="panel-ajustes" aria-label="Configuración" hidden>
-          <div class="card">
-            <div class="card-head">
-              <h2 class="card-title"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-sliders-horizontal"></use></svg> Configuración del teclado</h2>
-              <p class="card-hint">Sección en construcción: energía, perilla, sistema y Fn libre.</p>
-            </div>
-            <div class="empty-state" id="ajustes-slot">
-              <svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-sliders-horizontal"></use></svg>
-              <div><strong>Módulo de configuración</strong><br />Aquí van los ajustes del V102.</div>
-            </div>
-          </div>
         </section>
 
         <!-- ============ INFORMACIÓN ============ -->
         <section class="tab-panel" id="panel-info" aria-label="Información" hidden>
-          <div class="card">
-            <div class="card-head">
-              <h2 class="card-title"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-info"></use></svg> Información del dispositivo</h2>
-              <p class="card-hint">Sección en construcción: versiones, MAC, serie y restablecer fábrica.</p>
-            </div>
-            <div class="empty-state" id="info-slot">
-              <svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-info"></use></svg>
-              <div><strong>Módulo de información</strong><br />Aquí van los datos del V102.</div>
-            </div>
-          </div>
         </section>
         <!-- ============ DIAGNÓSTICO ============ -->
         <section class="tab-panel" id="panel-diagnostico" aria-label="Diagnóstico" hidden></section>

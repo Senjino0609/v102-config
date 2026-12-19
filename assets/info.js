@@ -20,7 +20,7 @@ root.innerHTML = `
         ${icon("info")}
         <div>
           <strong>No hay teclado conectado</strong><br />
-          Conecta tu EWEADN V102 por cable USB-C para ver sus datos, o activa el modo demo para probar la interfaz.
+          Conecta el teclado por cable USB-C.
         </div>
         <button type="button" class="btn btn-primary" id="in-connect">${icon("plug")}<span>Conectar teclado</span></button>
       </div>
@@ -62,7 +62,6 @@ root.innerHTML = `
             <span class="in-batt-state" id="in-charging"></span>
           </div>
           <div class="battery-bar in-batt-bar" aria-hidden="true"><span id="in-battery-fill"></span></div>
-          <p class="in-batt-help">Nivel reportado por el teclado. Pulsa «Actualizar datos» para volver a leerlo.</p>
         </div>
         <hr class="divider" />
         <dl class="in-facts in-facts-single">
@@ -100,9 +99,6 @@ root.innerHTML = `
       <div class="card-head cf-head">
         <h2 class="card-title">${icon("download")} Drivers y firmware</h2>
       </div>
-      <p class="in-note">
-        Esta app no flashea ni actualiza el firmware del teclado: solo lee y cambia su configuración. Si necesitas drivers o una actualización oficial de firmware, descárgala desde la página del fabricante.
-      </p>
       <div class="row">
         <a class="in-link" href="https://www.eweadn.com/pages/driver-download" target="_blank" rel="noopener noreferrer">
           ${icon("download")}<span>Página de drivers oficial de EWEADN</span>${icon("external-link")}
