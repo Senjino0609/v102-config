@@ -104,3 +104,21 @@
     width: 100%;
   }
 }
+
+.dg-raw {
+  margin-top: 4px;
+}
+.dg-input {
+  flex: 1 1 220px;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--stroke);
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--text);
+  font-size: 12.5px;
+}
+.dg-input::placeholder {
+  color: var(--text-3);
+}

@@ -143,7 +143,83 @@ function deviceCard(device, idx) {
     }
   });
   actions.appendChild(featBtn);
+
+  const sniffBtn = document.createElement("button");
+  sniffBtn.type = "button";
+  sniffBtn.className = "btn btn-sm btn-ghost";
+  sniffBtn.innerHTML = `<svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-activity"></use></svg><span>Escuchar reportes (15 s)</span>`;
+  sniffBtn.addEventListener("click", async () => {
+    sniffBtn.disabled = true;
+    out.hidden = false;
+    const wasOpen = device.opened;
+    try {
+      if (!wasOpen) await device.open();
+      const rows = [];
+      const t0 = performance.now();
+      const onInput = (e) => {
+        const d = new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength);
+        rows.push(`${((performance.now() - t0) / 1000).toFixed(2).padStart(5)}s  id ${e.reportId}  ${d.length}B  ${toHex(d)}`);
+        out.textContent = rows.slice(-40).join("\n");
+      };
+      device.addEventListener("inputreport", onInput);
+      out.textContent = "Escuchando 15 s… haz cambios en el teclado (cambiar efecto, brillo, girar la perilla).";
+      log(`Escuchando reportes de ${device.productName || "dispositivo"} (15 s)…`);
+      await new Promise((r) => setTimeout(r, 15000));
+      device.removeEventListener("inputreport", onInput);
+      if (!wasOpen) await device.close().catch(() => {});
+      state.sniff = rows;
+      if (!rows.length) out.textContent = "No llegó ningún reporte en 15 s. Prueba cambiar el efecto/brillo en el teclado mientras escucha.";
+      else out.textContent = `${rows.length} reporte(s):\n` + rows.slice(-60).join("\n");
+      log(`Escucha terminada: ${rows.length} reporte(s)`);
+    } catch (err) {
+      out.textContent = "Error escuchando: " + (err?.message || err);
+      log("Error escuchando: " + (err?.message || err));
+      if (!wasOpen) await device.close().catch(() => {});
+    } finally {
+      sniffBtn.disabled = false;
+    }
+  });
+  actions.appendChild(sniffBtn);
   el.appendChild(actions);
+
+  // Envío crudo de una trama hex al reporte de salida del dispositivo
+  const rawRow = document.createElement("div");
+  rawRow.className = "row dg-raw";
+  const rawInput = document.createElement("input");
+  rawInput.type = "text";
+  rawInput.className = "dg-input mono";
+  rawInput.placeholder = "Trama hex (ej. 88 00 00 …)";
+  rawInput.setAttribute("aria-label", "Trama hexadecimal a enviar");
+  const rawBtn = document.createElement("button");
+  rawBtn.type = "button";
+  rawBtn.className = "btn btn-sm btn-ghost";
+  rawBtn.innerHTML = `<svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-upload"></use></svg><span>Enviar trama</span>`;
+  rawBtn.addEventListener("click", async () => {
+    const hexStr = rawInput.value.trim();
+    if (!hexStr) return;
+    const bytes = hexStr.split(/[\s,]+/).filter(Boolean).map((h) => parseInt(h, 16)).filter((n) => Number.isFinite(n));
+    if (!bytes.length) return;
+    const wasOpen = device.opened;
+    out.hidden = false;
+    try {
+      if (!wasOpen) await device.open();
+      const outRep = pickOutputReport(device);
+      const frameLen = outRep.reportCount > 0 && outRep.reportCount <= 64 ? outRep.reportCount : 64;
+      const frame = new Uint8Array(frameLen);
+      frame.set(bytes.slice(0, frameLen));
+      await device.sendReport(outRep.reportId, frame);
+      out.textContent = `Enviado (${frameLen}B, reportId ${outRep.reportId}): ${toHex(frame)}`;
+      log(`Trama enviada (${frameLen}B, id ${outRep.reportId}): ${toHex(frame)}`);
+      if (!wasOpen) await device.close().catch(() => {});
+    } catch (err) {
+      out.textContent = "Error al enviar: " + (err?.message || err);
+      log("Error al enviar trama: " + (err?.message || err));
+      if (!wasOpen) await device.close().catch(() => {});
+    }
+  });
+  rawRow.appendChild(rawInput);
+  rawRow.appendChild(rawBtn);
+  el.appendChild(rawRow);
   el.appendChild(out);
   return el;
 }
@@ -427,6 +503,9 @@ function buildReport() {
       `Dispositivo: ${d.productName || "(sin nombre)"} · VID ${hex(d.vendorId)} PID ${hex(d.productId)} · coincide con filtro oficial: ${matchesOfficial(d) ? "sí" : "no"}`
     );
     for (const c of collectionSummary(d)) lines.push(`   usagePage ${hex(c.usagePage)} usage ${hex(c.usage)} (${c.details})`);
+  }
+  if (state.sniff && state.sniff.length) {
+    lines.push("", `Reportes capturados (${state.sniff.length}):`, ...state.sniff.slice(-80));
   }
   lines.push("", "Registro:", ...state.logs);
   return lines.join("\n");
