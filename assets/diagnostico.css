@@ -122,3 +122,9 @@
 .dg-input::placeholder {
   color: var(--text-3);
 }
+
+.dg-range {
+  flex: 0 0 92px;
+  width: 92px;
+  text-align: center;
+}

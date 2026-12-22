@@ -296,6 +296,90 @@ function deviceCard(device, idx) {
   actions.appendChild(sweepBtn);
   el.appendChild(actions);
 
+  // Sondeo dirigido por rango (para localizar la trama exacta que corta el dispositivo)
+  const rangeRow = document.createElement("div");
+  rangeRow.className = "row dg-raw";
+  const fromIn = document.createElement("input");
+  fromIn.type = "text";
+  fromIn.className = "dg-input mono dg-range";
+  fromIn.value = "40";
+  fromIn.placeholder = "desde (hex)";
+  fromIn.setAttribute("aria-label", "Byte inicial en hexadecimal");
+  const toIn = document.createElement("input");
+  toIn.type = "text";
+  toIn.className = "dg-input mono dg-range";
+  toIn.value = "47";
+  toIn.placeholder = "hasta (hex)";
+  toIn.setAttribute("aria-label", "Byte final en hexadecimal");
+  const rangeBtn = document.createElement("button");
+  rangeBtn.type = "button";
+  rangeBtn.className = "btn btn-sm btn-ghost";
+  rangeBtn.innerHTML = `<svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-target"></use></svg><span>Sondeo dirigido (rango)</span>`;
+  rangeBtn.addEventListener("click", async () => {
+    const from = parseInt(fromIn.value.trim(), 16);
+    const to = parseInt(toIn.value.trim(), 16);
+    if (!Number.isFinite(from) || !Number.isFinite(to) || from < 0 || to > 255 || to < from) {
+      out.hidden = false;
+      out.textContent = "Rango inválido: usa valores hex de 00 a FF (desde ≤ hasta).";
+      return;
+    }
+    rangeBtn.disabled = true;
+    out.hidden = false;
+    const wasOpen = device.opened;
+    const outRep = pickOutputReport(device);
+    const frameLen = outRep.reportCount > 0 && outRep.reportCount <= 64 ? outRep.reportCount : 64;
+    const lines = [];
+    try {
+      if (!wasOpen) await device.open();
+      let failedAt = null;
+      for (let b = from; b <= to; b++) {
+        const frame = new Uint8Array(frameLen);
+        frame[0] = b;
+        let got = null;
+        const onIn = (e) => {
+          if (!got) got = new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength);
+        };
+        device.addEventListener("inputreport", onIn);
+        let status = "ok";
+        try {
+          status = await Promise.race([
+            device.sendReport(outRep.reportId, frame).then(() => "ok"),
+            new Promise((res) => setTimeout(() => res("timeout"), 300)),
+          ]);
+        } catch (err) {
+          status = "error:" + (err?.name || err);
+        }
+        const t0 = performance.now();
+        while (!got && performance.now() - t0 < 200) await new Promise((r) => setTimeout(r, 10));
+        device.removeEventListener("inputreport", onIn);
+        const hexB = "0x" + b.toString(16).toUpperCase().padStart(2, "0");
+        if (got) {
+          lines.push(`${hexB}: RESPUESTA ${toHex(got)}`);
+          log(`Sondeo dirigido: ${hexB} respondió ${toHex(got)}`);
+        } else if (status !== "ok") {
+          lines.push(`${hexB}: ${status} (el dispositivo dejó de aceptar envíos aquí)`);
+          log(`Sondeo dirigido: ${hexB} → ${status}`);
+          failedAt = b;
+          break;
+        } else {
+          lines.push(`${hexB}: ok (sin respuesta)`);
+        }
+      }
+      out.textContent = lines.join("\n") + (failedAt != null ? `\n\nSe cortó en 0x${failedAt.toString(16).toUpperCase().padStart(2, "0")}.` : "");
+      state.range = lines;
+    } catch (err) {
+      out.textContent = "Error: " + (err?.message || err);
+      log("Error en sondeo dirigido: " + (err?.message || err));
+    } finally {
+      if (!wasOpen) await device.close().catch(() => {});
+      rangeBtn.disabled = false;
+    }
+  });
+  rangeRow.appendChild(fromIn);
+  rangeRow.appendChild(toIn);
+  rangeRow.appendChild(rangeBtn);
+  el.appendChild(rangeRow);
+
   // Envío crudo de una trama hex al reporte de salida del dispositivo
   const rawRow = document.createElement("div");
   rawRow.className = "row dg-raw";
@@ -617,6 +701,9 @@ function buildReport() {
       `Dispositivo: ${d.productName || "(sin nombre)"} · VID ${hex(d.vendorId)} PID ${hex(d.productId)} · coincide con filtro oficial: ${matchesOfficial(d) ? "sí" : "no"}`
     );
     for (const c of collectionSummary(d)) lines.push(`   usagePage ${hex(c.usagePage)} usage ${hex(c.usage)} (${c.details})`);
+  }
+  if (state.range && state.range.length) {
+    lines.push("", "Sondeo dirigido:", ...state.range);
   }
   if (state.sweep && state.sweep.length) {
     lines.push("", `Sondeo automático · respuestas (${state.sweep.length}):`);
