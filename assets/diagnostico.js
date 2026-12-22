@@ -314,7 +314,7 @@ function deviceCard(device, idx) {
   const rangeBtn = document.createElement("button");
   rangeBtn.type = "button";
   rangeBtn.className = "btn btn-sm btn-ghost";
-  rangeBtn.innerHTML = `<svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-target"></use></svg><span>Sondeo dirigido (rango)</span>`;
+  rangeBtn.innerHTML = `<svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-zap"></use></svg><span>Sondeo dirigido (rango)</span>`;
   rangeBtn.addEventListener("click", async () => {
     const from = parseInt(fromIn.value.trim(), 16);
     const to = parseInt(toIn.value.trim(), 16);
