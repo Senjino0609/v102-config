@@ -566,6 +566,7 @@ function render() {
       <button type="button" class="btn" id="dg-official"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-plug"></use></svg> Filtro oficial (usage 0xC0/0xFF00)</button>
       <button type="button" class="btn" id="dg-vidpid"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-command"></use></svg> Filtro por ID (05AC:024F)</button>
       <button type="button" class="btn btn-ghost" id="dg-granted"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-refresh-cw"></use></svg> Ya autorizados</button>
+      <button type="button" class="btn btn-ghost" id="dg-auto042"><svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-zap"></use></svg> Auto-prueba 0x42</button>
     </div>
     <p class="card-hint dg-note" id="dg-search-note">Sin pruebas todavía.</p>
   `;
@@ -678,6 +679,104 @@ function render() {
     }
   });
 
+  /* ---- Auto-prueba 0x42: en todos los HID autorizados ---- */
+  document.getElementById("dg-auto042").addEventListener("click", async () => {
+    const btn = document.getElementById("dg-auto042");
+    btn.disabled = true;
+    const outLines = [];
+    const say = (line) => {
+      outLines.push(line);
+      log(line);
+    };
+    try {
+      const granted = await navigator.hid.getDevices();
+      const targets = granted.filter((d) => (d.collections || []).some((c) => (c.outputReports || []).length > 0));
+      if (!targets.length) {
+        say("Auto-prueba 0x42: no hay dispositivos con reporte de salida autorizados. Pulsa antes «Probar sin filtro» y elige el teclado.");
+        return;
+      }
+      say(`Auto-prueba 0x42: ${targets.length} dispositivo(s) con salida.`);
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (const dev of targets) {
+        const id = `4C4A:${(dev.productId || 0).toString(16).toUpperCase().padStart(4, "0")}`;
+        const label = `${dev.productName || "sin nombre"} (${id})`;
+        say(`— ${label}`);
+        const outRep = pickOutputReport(dev);
+        const frameLen = outRep.reportCount > 0 && outRep.reportCount <= 64 ? outRep.reportCount : 64;
+        const sendAndWatch = async (d) => {
+          const frame = new Uint8Array(frameLen);
+          frame[0] = 0x42;
+          let disconnected = false;
+          let t0 = performance.now();
+          const onDisc = (e) => {
+            if (e.device === d) disconnected = true;
+          };
+          navigator.hid.addEventListener("disconnect", onDisc);
+          let sendErr = null;
+          try {
+            await Promise.race([d.sendReport(outRep.reportId, frame), sleep(500)]);
+          } catch (err) {
+            sendErr = err?.name || String(err);
+          }
+          const w0 = performance.now();
+          while (!disconnected && performance.now() - w0 < 2500) await sleep(50);
+          navigator.hid.removeEventListener("disconnect", onDisc);
+          return { disconnected, ms: Math.round(performance.now() - t0), sendErr };
+        };
+
+        // 1er envío
+        try {
+          if (!dev.opened) await dev.open();
+        } catch (err) {
+          say(`  no se pudo abrir: ${err?.name || err}`);
+          continue;
+        }
+        const r1 = await sendAndWatch(dev);
+        if (r1.sendErr) say(`  1er envío: error de envío (${r1.sendErr})`);
+        say(r1.disconnected ? `  1er envío 0x42 → DESCONECTADO a los ${r1.ms} ms` : `  1er envío 0x42 → siguió conectado (${r1.ms} ms)`);
+
+        // Esperar reconexión (mismo u otro VID/PID) hasta 10 s
+        let back = null;
+        let backMs = null;
+        const tw = performance.now();
+        while (performance.now() - tw < 10000) {
+          await sleep(300);
+          const now = await navigator.hid.getDevices();
+          const same = now.find((x) => x.vendorId === dev.vendorId && x.productId === dev.productId);
+          if (same && same !== dev) {
+            back = same;
+            backMs = Math.round(performance.now() - tw);
+            break;
+          }
+          if (!r1.disconnected) break;
+        }
+        if (r1.disconnected) {
+          if (back) {
+            say(`  reconexión: sí, mismo ID ${id} tras ${backMs} ms`);
+            // 2º envío para confirmar que es reproducible
+            try {
+              if (!back.opened) await back.open();
+              const r2 = await sendAndWatch(back);
+              say(r2.disconnected ? `  2º envío 0x42 → DESCONECTADO otra vez (${r2.ms} ms) ✓ reproducible` : `  2º envío 0x42 → esta vez no se desconectó (${r2.ms} ms)`);
+            } catch (err) {
+              say(`  2º envío: error (${err?.name || err})`);
+            }
+          } else {
+            say("  reconexión: no volvió con el mismo ID en 10 s (¿aparece con otro nombre/PID? pulsa «Probar sin filtro»)");
+          }
+        }
+        // deja 1 s entre dispositivos
+        await sleep(800);
+      }
+      state.autoTest = outLines;
+      note.textContent = "Auto-prueba 0x42 terminada. Mira el Registro.";
+    } catch (err) {
+      log("Error en auto-prueba: " + (err?.message || err));
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
   renderLog();
   refreshGranted(true);
 }
@@ -701,6 +800,9 @@ function buildReport() {
       `Dispositivo: ${d.productName || "(sin nombre)"} · VID ${hex(d.vendorId)} PID ${hex(d.productId)} · coincide con filtro oficial: ${matchesOfficial(d) ? "sí" : "no"}`
     );
     for (const c of collectionSummary(d)) lines.push(`   usagePage ${hex(c.usagePage)} usage ${hex(c.usage)} (${c.details})`);
+  }
+  if (state.autoTest && state.autoTest.length) {
+    lines.push("", "Auto-prueba 0x42:", ...state.autoTest);
   }
   if (state.range && state.range.length) {
     lines.push("", "Sondeo dirigido:", ...state.range);
