@@ -1,5 +1,5 @@
 /* V102 Config — service worker mínimo: red primero, caché como respaldo. */
-const CACHE = "v102-config-v1";
+const CACHE = "v102-config-v2";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png", "./assets/styles.css", "./assets/app.js"];
 
 self.addEventListener("install", (event) => {
@@ -21,7 +21,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    fetch(req)
+    fetch(req, { cache: "no-store" })
       .then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
