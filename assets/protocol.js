@@ -16,17 +16,43 @@ export const VARIANTS = {
   0x0103: { key: "V80_87K", name: "V80", kbMaxRow: 20, hasLogo: true, hasKnobSetting: false },
 };
 
-function getReportId(device) {
+/**
+ * Elige el reporte de salida para hablar con el teclado:
+ * prioriza la colección de configuración (usagePage 0xC0/0xFF00) y devuelve
+ * reportId + tamaño (reportCount) para ajustar el payload como hace la app oficial.
+ */
+export function pickOutputReport(device) {
+  let fallback = null;
   try {
     for (const col of device.collections || []) {
+      const isVendor = (col.usagePage === 0xc0 && col.usage === 1) || (col.usagePage === 0xff00 && col.usage === 0x0e);
       for (const rep of col.outputReports || []) {
-        if (rep.reportId !== undefined) return rep.reportId;
+        const info = {
+          reportId: rep.reportId === undefined ? 0 : rep.reportId,
+          reportCount: rep.items && rep.items[0] ? rep.items[0].reportCount || 0 : 0,
+          reportSize: rep.items && rep.items[0] ? rep.items[0].reportSize || 0 : 0,
+          usagePage: col.usagePage,
+          usage: col.usage,
+          vendor: isVendor,
+        };
+        if (isVendor) return info;
+        if (!fallback) fallback = info;
       }
     }
   } catch {
     /* sin colecciones */
   }
-  return 0;
+  return fallback || { reportId: 0, reportCount: 0, reportSize: 0, usagePage: 0, usage: 0, vendor: false };
+}
+
+export function hasVendorCollection(device) {
+  try {
+    return (device.collections || []).some(
+      (c) => (c.usagePage === 0xc0 && c.usage === 1) || (c.usagePage === 0xff00 && c.usage === 0x0e)
+    );
+  } catch {
+    return false;
+  }
 }
 
 export function parseDeviceInfo(t) {
@@ -122,7 +148,10 @@ export function buildConfigFrame(cfg) {
 /* ---------- Clase de transporte ---------- */
 
 export function createV102(device) {
-  const reportId = getReportId(device);
+  const outReport = pickOutputReport(device);
+  const reportId = outReport.reportId;
+  // La app oficial recorta el payload al tamaño del reporte de salida (reportCount).
+  const payloadLen = outReport.reportCount > 0 && outReport.reportCount <= 64 ? outReport.reportCount : 64;
   let waiter = null;
   let chain = Promise.resolve();
 
@@ -159,7 +188,9 @@ export function createV102(device) {
 
   /** Encola una trama de 64 bytes y espera la respuesta (o null si no llega). */
   function send(bytes, timeout = 900) {
-    const frame = bytes instanceof Uint8Array ? bytes : U8(bytes);
+    const src = bytes instanceof Uint8Array ? bytes : U8(bytes);
+    const frame = new Uint8Array(payloadLen);
+    frame.set(src.slice(0, payloadLen));
     chain = chain.then(
       () =>
         new Promise((resolve) => {
@@ -318,6 +349,7 @@ export function createV102(device) {
   return {
     device,
     reportId,
+    outReport,
     getDeviceInfo,
     getKeyboardConfig,
     setKeyboardConfig,

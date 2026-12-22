@@ -5,7 +5,7 @@
    y probar el protocolo del V102 (getDeviceInfo).
    ============================================================ */
 
-import { createV102, parseDeviceInfo, VARIANTS } from "./protocol.js";
+import { createV102, parseDeviceInfo, VARIANTS, pickOutputReport } from "./protocol.js";
 
 const { toast, MODULES } = window.V102;
 
@@ -33,14 +33,20 @@ function log(line) {
   renderLog();
 }
 
+function reportInfo(r) {
+  const it = r && r.items && r.items[0] ? r.items[0] : null;
+  const bits = it ? `${it.reportSize || 0}b×${it.reportCount || 0}` : "";
+  return `id ${r && r.reportId !== undefined ? r.reportId : 0}${bits ? " · " + bits : ""}`;
+}
+
 function collectionSummary(device) {
   const cols = [];
   for (const c of device.collections || []) {
     const parts = [];
     const n = (arr) => (Array.isArray(arr) ? arr.length : 0);
-    if (n(c.inputReports)) parts.push(`${n(c.inputReports)} in`);
-    if (n(c.outputReports)) parts.push(`${n(c.outputReports)} out`);
-    if (n(c.featureReports)) parts.push(`${n(c.featureReports)} feat`);
+    if (n(c.inputReports)) parts.push(`${n(c.inputReports)} in (${c.inputReports.map(reportInfo).join("; ")})`);
+    if (n(c.outputReports)) parts.push(`${n(c.outputReports)} out (${c.outputReports.map(reportInfo).join("; ")})`);
+    if (n(c.featureReports)) parts.push(`${n(c.featureReports)} feat (${c.featureReports.map(reportInfo).join("; ")})`);
     cols.push({ usagePage: c.usagePage, usage: c.usage, details: parts.join(", ") || "—" });
   }
   return cols;
@@ -117,25 +123,66 @@ function deviceCard(device, idx) {
     }
   });
   actions.appendChild(probeBtn);
+  const featBtn = document.createElement("button");
+  featBtn.type = "button";
+  featBtn.className = "btn btn-sm btn-ghost";
+  featBtn.innerHTML = `<svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-plug"></use></svg><span>Probar con feature report</span>`;
+  featBtn.addEventListener("click", async () => {
+    featBtn.disabled = true;
+    out.hidden = false;
+    out.textContent = "Probando feature report…";
+    try {
+      const res = await probeFeature(device);
+      out.textContent = res.text;
+      log(`Feature report en ${device.productName || "dispositivo"}: ${res.ok ? "responde como V102" : "sin respuesta"}`);
+    } catch (err) {
+      out.textContent = "Error: " + (err?.message || err);
+      log(`Error con feature report: ${err?.message || err}`);
+    } finally {
+      featBtn.disabled = false;
+    }
+  });
+  actions.appendChild(featBtn);
   el.appendChild(actions);
   el.appendChild(out);
   return el;
+}
+
+/** Alternativa: envía 55 AA 80 con sendFeatureReport y lee receiveFeatureReport. */
+async function probeFeature(device) {
+  const wasOpen = device.opened;
+  if (!wasOpen) await device.open();
+  const out = pickOutputReport(device);
+  const reportId = out.reportId;
+  const frameLen = out.reportCount > 0 && out.reportCount <= 64 ? out.reportCount : 64;
+  const frame = new Uint8Array(frameLen);
+  frame[0] = 0x55;
+  frame[1] = 0xaa;
+  frame[2] = 0x80;
+  let text = "";
+  try {
+    await device.sendFeatureReport(reportId, frame);
+    const resp = await device.receiveFeatureReport(reportId);
+    const bytes = new Uint8Array(resp.buffer, resp.byteOffset, resp.byteLength);
+    const parsed = parseDeviceInfo(bytes);
+    text = `Feature report (id ${reportId}, ${frameLen} bytes):\n${toHex(bytes.slice(0, Math.min(40, bytes.length)))}\n${parsed.ok ? "→ Responde como V102" : "→ No corresponde a getDeviceInfo"}`;
+    if (!wasOpen) await device.close().catch(() => {});
+    return { ok: parsed.ok, text };
+  } catch (err) {
+    text = `Feature report falló: ${err?.message || err}`;
+    if (!wasOpen) await device.close().catch(() => {});
+    return { ok: false, text };
+  }
 }
 
 /** Envía 55 AA 80 y muestra la respuesta cruda + parseada. */
 async function probeRaw(device) {
   const wasOpen = device.opened;
   if (!wasOpen) await device.open();
-  let reportId = 0;
-  for (const c of device.collections || []) {
-    for (const r of c.outputReports || []) {
-      if (r.reportId !== undefined) {
-        reportId = r.reportId;
-        break;
-      }
-    }
-  }
-  const frame = new Uint8Array(64);
+  const out = pickOutputReport(device);
+  const reportId = out.reportId;
+  const frameLen = out.reportCount > 0 && out.reportCount <= 64 ? out.reportCount : 64;
+  const frame = new Uint8Array(frameLen);
   frame[0] = 0x55;
   frame[1] = 0xaa;
   frame[2] = 0x80;
@@ -174,7 +221,10 @@ async function probeRaw(device) {
   }
 
   if (!resp) {
-    return { ok: false, text: `Sin respuesta a la trama 55 AA 80 (reportId ${reportId}).` };
+    return {
+      ok: false,
+      text: `Sin respuesta a la trama 55 AA 80 (reportId ${reportId}, tamaño ${frameLen}, colección ${hex(out.usagePage)}:${hex(out.usage)}).`,
+    };
   }
   const len = Math.min(resp.length, 40);
   const head = toHex(resp.slice(0, len));
