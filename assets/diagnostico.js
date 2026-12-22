@@ -186,6 +186,7 @@ function deviceCard(device, idx) {
   sweepBtn.className = "btn btn-sm btn-ghost";
   sweepBtn.innerHTML = `<svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-wand-sparkles"></use></svg><span>Sondeo automático</span>`;
   let sweepStop = false;
+  const sweepLabel = sweepBtn.querySelector("span");
   sweepBtn.addEventListener("click", async () => {
     if (sweepBtn.dataset.running === "1") {
       sweepStop = true;
@@ -193,7 +194,8 @@ function deviceCard(device, idx) {
     }
     sweepStop = false;
     sweepBtn.dataset.running = "1";
-    sweepBtn.disabled = true;
+    sweepBtn.classList.add("btn-primary");
+    if (sweepLabel) sweepLabel.textContent = "Detener sondeo";
     out.hidden = false;
     const wasOpen = device.opened;
     const outRep = pickOutputReport(device);
@@ -201,8 +203,9 @@ function deviceCard(device, idx) {
     const results = [];
     try {
       if (!wasOpen) await device.open();
+      let consecutiveTimeouts = 0;
       const tryFrame = async (bytes, label) => {
-        if (sweepStop) return;
+        if (sweepStop) return "skip";
         const frame = new Uint8Array(frameLen);
         frame.set(bytes.slice(0, frameLen));
         let got = null;
@@ -210,13 +213,20 @@ function deviceCard(device, idx) {
           if (!got) got = new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength);
         };
         device.addEventListener("inputreport", onIn);
+        let sendStatus = "ok";
         try {
-          await device.sendReport(outRep.reportId, frame);
-        } catch {
-          /* seguimos */
+          const r = await Promise.race([
+            device.sendReport(outRep.reportId, frame).then(() => "ok"),
+            new Promise((res) => setTimeout(() => res("timeout"), 300)),
+          ]);
+          sendStatus = r;
+        } catch (err) {
+          sendStatus = "error:" + (err?.name || err);
         }
+        if (sendStatus === "ok") consecutiveTimeouts = 0;
+        else consecutiveTimeouts++;
         const t0 = performance.now();
-        while (!got && performance.now() - t0 < 160) {
+        while (!got && performance.now() - t0 < 140) {
           await new Promise((r) => setTimeout(r, 10));
         }
         device.removeEventListener("inputreport", onIn);
@@ -224,14 +234,21 @@ function deviceCard(device, idx) {
           results.push({ sent: toHex(frame), resp: toHex(got), label });
           log(`¡Respuesta! ${label || "trama"} → ${toHex(frame).slice(0, 47)}  ⇒  ${toHex(got)}`);
         }
+        return sendStatus;
       };
 
       out.textContent = "Sondeo: 0/256…";
+      let stopReason = "";
       for (let b = 0; b < 256 && !sweepStop; b++) {
-        await tryFrame([b], `primer byte 0x${b.toString(16).toUpperCase().padStart(2, "0")}`);
+        const st = await tryFrame([b], `primer byte 0x${b.toString(16).toUpperCase().padStart(2, "0")}`);
         if (b % 16 === 15) out.textContent = `Sondeo: ${b + 1}/256… respuestas: ${results.length}`;
+        if (consecutiveTimeouts >= 6) {
+          stopReason = `El dispositivo dejó de aceptar envíos en la trama 0x${b.toString(16).toUpperCase().padStart(2, "0")} (${st}). Puede haberse desconectado o cambiado de modo.`;
+          break;
+        }
       }
-      if (!sweepStop) {
+      if (stopReason) log(stopReason);
+      if (!sweepStop && !stopReason) {
         const extras = [
           [0x55, 0xaa, 0x80],
           [0xaa, 0x55, 0x80],
@@ -254,17 +271,25 @@ function deviceCard(device, idx) {
         }
       }
       state.sweep = results;
-      out.textContent = results.length
-        ? `Sondeo terminado · ${results.length} respuesta(s):\n` +
-          results.map((r) => `ENV ${r.sent}\nREC ${r.resp}`).join("\n")
-        : "Sondeo terminado: ninguna trama obtuvo respuesta (256 + 14 tramas probadas).";
-      log(`Sondeo terminado: ${results.length} respuesta(s)`);
+      const head = stopReason
+        ? `Sondeo detenido: ${stopReason}\n`
+        : sweepStop
+          ? "Sondeo detenido por ti.\n"
+          : "Sondeo terminado.\n";
+      out.textContent =
+        head +
+        (results.length
+          ? `${results.length} respuesta(s):\n` + results.map((r) => `ENV ${r.sent}\nREC ${r.resp}`).join("\n")
+          : "Ninguna trama obtuvo respuesta.");
+      log(`Sondeo: ${results.length} respuesta(s)${stopReason ? " · " + stopReason : ""}`);
     } catch (err) {
       out.textContent = "Error en el sondeo: " + (err?.message || err);
       log("Error en sondeo: " + (err?.message || err));
     } finally {
       if (!wasOpen) await device.close().catch(() => {});
       sweepBtn.dataset.running = "0";
+      sweepBtn.classList.remove("btn-primary");
+      if (sweepLabel) sweepLabel.textContent = "Sondeo automático";
       sweepBtn.disabled = false;
     }
   });
