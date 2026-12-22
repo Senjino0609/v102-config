@@ -735,6 +735,48 @@ function render() {
         if (r1.sendErr) say(`  1er envío: error de envío (${r1.sendErr})`);
         say(r1.disconnected ? `  1er envío 0x42 → DESCONECTADO a los ${r1.ms} ms` : `  1er envío 0x42 → siguió conectado (${r1.ms} ms)`);
 
+        // Si 0x42 solo no desconectó, probar la secuencia 0x40 → 0x47 (como el sondeo dirigido)
+        if (!r1.disconnected) {
+          const seq = [];
+          let cutAt = null;
+          for (let b = 0x40; b <= 0x47; b++) {
+            const fr = new Uint8Array(frameLen);
+            fr[0] = b;
+            let gone = false;
+            const onD = (e) => {
+              if (e.device === dev) gone = true;
+            };
+            navigator.hid.addEventListener("disconnect", onD);
+            let st = "ok";
+            try {
+              st = await Promise.race([
+                dev.sendReport(outRep.reportId, fr).then(() => "ok"),
+                sleep(300).then(() => "timeout"),
+              ]);
+            } catch (err) {
+              st = "error:" + (err?.name || err);
+            }
+            const w = performance.now();
+            while (!gone && st === "ok" && performance.now() - w < 250) await sleep(25);
+            navigator.hid.removeEventListener("disconnect", onD);
+            const hb = "0x" + b.toString(16).toUpperCase().padStart(2, "0");
+            if (gone) {
+              seq.push(`${hb}: DESCONECTÓ`);
+              cutAt = hb;
+              break;
+            }
+            seq.push(`${hb}: ${st === "ok" ? "ok" : st}`);
+            if (st !== "ok") {
+              cutAt = hb;
+              break;
+            }
+            await sleep(150);
+          }
+          say(`  secuencia 0x40→0x47: ${seq.join(" · ")}`);
+          if (cutAt) say(`  → la secuencia cortó en ${cutAt}`);
+          else say("  → la secuencia terminó sin desconectar");
+        }
+
         // Esperar reconexión (mismo u otro VID/PID) hasta 10 s
         let back = null;
         let backMs = null;
