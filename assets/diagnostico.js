@@ -180,6 +180,95 @@ function deviceCard(device, idx) {
     }
   });
   actions.appendChild(sniffBtn);
+
+  const sweepBtn = document.createElement("button");
+  sweepBtn.type = "button";
+  sweepBtn.className = "btn btn-sm btn-ghost";
+  sweepBtn.innerHTML = `<svg viewBox="0 0 24 24"><use href="./assets/sprite.svg#i-wand-sparkles"></use></svg><span>Sondeo automático</span>`;
+  let sweepStop = false;
+  sweepBtn.addEventListener("click", async () => {
+    if (sweepBtn.dataset.running === "1") {
+      sweepStop = true;
+      return;
+    }
+    sweepStop = false;
+    sweepBtn.dataset.running = "1";
+    sweepBtn.disabled = true;
+    out.hidden = false;
+    const wasOpen = device.opened;
+    const outRep = pickOutputReport(device);
+    const frameLen = outRep.reportCount > 0 && outRep.reportCount <= 64 ? outRep.reportCount : 64;
+    const results = [];
+    try {
+      if (!wasOpen) await device.open();
+      const tryFrame = async (bytes, label) => {
+        if (sweepStop) return;
+        const frame = new Uint8Array(frameLen);
+        frame.set(bytes.slice(0, frameLen));
+        let got = null;
+        const onIn = (e) => {
+          if (!got) got = new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength);
+        };
+        device.addEventListener("inputreport", onIn);
+        try {
+          await device.sendReport(outRep.reportId, frame);
+        } catch {
+          /* seguimos */
+        }
+        const t0 = performance.now();
+        while (!got && performance.now() - t0 < 160) {
+          await new Promise((r) => setTimeout(r, 10));
+        }
+        device.removeEventListener("inputreport", onIn);
+        if (got) {
+          results.push({ sent: toHex(frame), resp: toHex(got), label });
+          log(`¡Respuesta! ${label || "trama"} → ${toHex(frame).slice(0, 47)}  ⇒  ${toHex(got)}`);
+        }
+      };
+
+      out.textContent = "Sondeo: 0/256…";
+      for (let b = 0; b < 256 && !sweepStop; b++) {
+        await tryFrame([b], `primer byte 0x${b.toString(16).toUpperCase().padStart(2, "0")}`);
+        if (b % 16 === 15) out.textContent = `Sondeo: ${b + 1}/256… respuestas: ${results.length}`;
+      }
+      if (!sweepStop) {
+        const extras = [
+          [0x55, 0xaa, 0x80],
+          [0xaa, 0x55, 0x80],
+          [0x01, 0x0d],
+          [0x01, 0x0d, 0x00, 0x00, 0x00, 0x00, 0x00],
+          [0x88, 0x00],
+          [0x88, 0x01],
+          [0x88, 0x80],
+          [0xfe, 0x00],
+          [0xff, 0x00],
+          [0xff, 0xff],
+          [0xf0, 0x00],
+          [0x00, 0x01],
+          [0x00, 0x02],
+          [0x01, 0x01],
+        ];
+        for (const ex of extras) {
+          if (sweepStop) break;
+          await tryFrame(ex, "extra");
+        }
+      }
+      state.sweep = results;
+      out.textContent = results.length
+        ? `Sondeo terminado · ${results.length} respuesta(s):\n` +
+          results.map((r) => `ENV ${r.sent}\nREC ${r.resp}`).join("\n")
+        : "Sondeo terminado: ninguna trama obtuvo respuesta (256 + 14 tramas probadas).";
+      log(`Sondeo terminado: ${results.length} respuesta(s)`);
+    } catch (err) {
+      out.textContent = "Error en el sondeo: " + (err?.message || err);
+      log("Error en sondeo: " + (err?.message || err));
+    } finally {
+      if (!wasOpen) await device.close().catch(() => {});
+      sweepBtn.dataset.running = "0";
+      sweepBtn.disabled = false;
+    }
+  });
+  actions.appendChild(sweepBtn);
   el.appendChild(actions);
 
   // Envío crudo de una trama hex al reporte de salida del dispositivo
@@ -503,6 +592,10 @@ function buildReport() {
       `Dispositivo: ${d.productName || "(sin nombre)"} · VID ${hex(d.vendorId)} PID ${hex(d.productId)} · coincide con filtro oficial: ${matchesOfficial(d) ? "sí" : "no"}`
     );
     for (const c of collectionSummary(d)) lines.push(`   usagePage ${hex(c.usagePage)} usage ${hex(c.usage)} (${c.details})`);
+  }
+  if (state.sweep && state.sweep.length) {
+    lines.push("", `Sondeo automático · respuestas (${state.sweep.length}):`);
+    for (const r of state.sweep) lines.push(`ENV ${r.sent}`, `REC ${r.resp}`);
   }
   if (state.sniff && state.sniff.length) {
     lines.push("", `Reportes capturados (${state.sniff.length}):`, ...state.sniff.slice(-80));
